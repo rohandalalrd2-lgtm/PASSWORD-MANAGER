@@ -448,7 +448,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
         <div class="field"><label for="ip-location">LOCATION</label><input id="ip-location" name="location" required maxlength="200" placeholder="e.g. Server Room"></div>
         <div class="field"><label for="ip-system">SYSTEM</label><input id="ip-system" name="system" required maxlength="200" placeholder="e.g. POS Server 01"></div>
         <div class="field"><label for="ip-addr">IP</label><input id="ip-addr" name="ip" required maxlength="100" placeholder="e.g. 10.10.11.15"></div>
-        <div class="field"><label for="ip-link">LINK</label><input id="ip-link" name="link" maxlength="500" placeholder="Optional (e.g. http://10.10.11.15)"></div>
+        <div class="field"><label for="ip-link">LINK</label><input id="ip-link" name="link" maxlength="500" placeholder="Optional (URL or path)"></div>
         <div class="field span-2"><label for="ip-remark">REMARK</label><input id="ip-remark" name="remark" maxlength="500" placeholder="Optional"></div>
       </div>
       <button class="submit" id="ip-submit" style="max-width:240px" type="submit">SAVE IP</button>
@@ -1244,18 +1244,35 @@ function renderIpEntries() {
         anchor.rel = "noopener noreferrer";
         anchor.title = rowData.link;
         anchor.textContent = "OPEN";
-        linkWrap.append(anchor);
+        const cpLink = document.createElement("button");
+        cpLink.type = "button";
+        cpLink.className = "plain-button";
+        cpLink.textContent = "COPY";
+        cpLink.title = rowData.link;
+        cpLink.addEventListener("click", () => copyText(rowData.link));
+        linkWrap.append(anchor, cpLink);
       } else {
-        const span = document.createElement("span");
-        span.className = "mono";
-        span.textContent = rowData.link;
-        linkWrap.append(span);
+        const linkText = document.createElement("span");
+        linkText.className = "mono hidden";
+        linkText.textContent = rowData.link;
+        const showLinkBtn = document.createElement("button");
+        showLinkBtn.type = "button";
+        showLinkBtn.className = "plain-button";
+        showLinkBtn.textContent = "SHOW";
+        showLinkBtn.title = rowData.link;
+        showLinkBtn.addEventListener("click", () => {
+          const revealed = !linkText.classList.contains("hidden");
+          linkText.classList.toggle("hidden", revealed);
+          showLinkBtn.textContent = revealed ? "SHOW" : "HIDE";
+        });
+        const cpLink = document.createElement("button");
+        cpLink.type = "button";
+        cpLink.className = "plain-button";
+        cpLink.textContent = "COPY";
+        cpLink.title = rowData.link;
+        cpLink.addEventListener("click", () => copyText(rowData.link));
+        linkWrap.append(linkText, showLinkBtn, cpLink);
       }
-      const cpLink = document.createElement("button");
-      cpLink.type = "button"; cpLink.className = "plain-button"; cpLink.textContent = "COPY";
-      cpLink.title = rowData.link;
-      cpLink.addEventListener("click", () => copyText(rowData.link));
-      linkWrap.append(cpLink);
       linkCell.append(linkWrap);
     } else {
       linkCell.textContent = "—";
