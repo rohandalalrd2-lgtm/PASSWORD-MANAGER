@@ -150,6 +150,7 @@ main::before,.login-card::before{
 }
 
 .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
+.fields-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 20px}
 .field{display:flex;flex-direction:column;gap:7px;text-align:left}
 .field.full{grid-column:1/-1}
 label{
@@ -179,7 +180,7 @@ input:focus,textarea:focus{
   border-color:var(--accent);
   box-shadow:0 0 0 3.5px var(--accent-ring);
 }
-#password,#edit-password,#ip,#edit-ip{font-family:var(--font-mono);font-size:14px}
+#password,#edit-password,#ip,#edit-ip,#ip-addr,#edit-ip-addr{font-family:var(--font-mono);font-size:14px}
 
 .password-wrap{display:flex;gap:8px}
 .password-wrap input{flex:1;min-width:0}
@@ -248,7 +249,8 @@ input:focus,textarea:focus{
 .status.error{color:var(--danger)}
 .hidden{display:none!important}
 
-.vault-toolbar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:16px}
+.section-divider{border-top:1px solid var(--line);margin-top:24px;padding-top:22px}
+.vault-toolbar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px}
 .vault-toolbar .field{flex:1;min-width:240px}
 
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
@@ -343,8 +345,11 @@ dialog .fields{grid-template-columns:1fr 1fr}
 }
 .toast.show{opacity:1;transform:translateY(0)}
 
+@media(max-width:860px){
+  .fields-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:780px){
-  .fields,dialog .fields{grid-template-columns:1fr}
+  .fields,.fields-4,dialog .fields{grid-template-columns:1fr}
   .password-wrap{flex-wrap:wrap}
   .tabs{width:100%}
   .tab-btn{flex:1;text-align:center}
@@ -378,9 +383,11 @@ dialog .fields{grid-template-columns:1fr 1fr}
   <nav class="tabs" role="tablist">
     <button class="tab-btn active" data-tab="tab-add" type="button">ADD ENTRY</button>
     <button class="tab-btn" data-tab="tab-vault" type="button">SAVED REGISTRY</button>
+    <button class="tab-btn" data-tab="tab-ips" type="button">IP REGISTRY</button>
     <button class="tab-btn" data-tab="tab-notes" type="button">TO-DO NOTES</button>
   </nav>
 
+  <!-- TAB 1: ADD CREDENTIAL ENTRY -->
   <section id="tab-add" class="tab-panel">
     <form id="entry-form" autocomplete="off">
       <div class="fields">
@@ -403,6 +410,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
     </form>
   </section>
 
+  <!-- TAB 2: SAVED CREDENTIAL REGISTRY -->
   <section id="tab-vault" class="tab-panel hidden">
     <form id="view-form" autocomplete="off" style="max-width:420px">
       <div class="field">
@@ -427,6 +435,34 @@ dialog .fields{grid-template-columns:1fr 1fr}
     </div>
   </section>
 
+  <!-- TAB 3: IP REGISTRY -->
+  <section id="tab-ips" class="tab-panel hidden">
+    <form id="ip-form" autocomplete="off">
+      <div class="fields-4">
+        <div class="field"><label for="ip-location">LOCATION</label><input id="ip-location" name="location" required maxlength="200" placeholder="e.g. Server Room"></div>
+        <div class="field"><label for="ip-system">SYSTEM</label><input id="ip-system" name="system" required maxlength="200" placeholder="e.g. POS Server 01"></div>
+        <div class="field"><label for="ip-addr">IP</label><input id="ip-addr" name="ip" required maxlength="100" placeholder="e.g. 10.10.11.15"></div>
+        <div class="field"><label for="ip-remark">REMARK</label><input id="ip-remark" name="remark" maxlength="500" placeholder="Optional"></div>
+      </div>
+      <button class="submit" id="ip-submit" style="max-width:240px" type="submit">SAVE IP</button>
+      <p class="status" id="ip-status" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="section-divider">
+      <div class="vault-toolbar">
+        <div class="field">
+          <label for="ip-search">SEARCH SAVED IPs</label>
+          <input id="ip-search" type="search" placeholder="Search location, system, IP, or remark" autocomplete="off">
+        </div>
+        <button class="secondary" id="refresh-ips" type="button">REFRESH</button>
+        <button class="secondary" id="export-ip-csv" type="button">EXPORT CSV</button>
+      </div>
+      <div class="chips" id="ip-filter-chips"></div>
+      <div id="ip-results" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: TO-DO NOTES -->
   <section id="tab-notes" class="tab-panel hidden">
     <form id="note-form" autocomplete="off">
       <div class="field">
@@ -440,6 +476,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
   </section>
 </main>
 
+<!-- EDIT CREDENTIAL DIALOG -->
 <dialog id="edit-dialog">
   <h2>Edit Saved Entry</h2>
   <form id="edit-form" autocomplete="off">
@@ -465,6 +502,24 @@ dialog .fields{grid-template-columns:1fr 1fr}
   </form>
 </dialog>
 
+<!-- EDIT IP DIALOG -->
+<dialog id="edit-ip-dialog">
+  <h2>Edit IP Entry</h2>
+  <form id="edit-ip-form" autocomplete="off">
+    <div class="fields">
+      <div class="field"><label for="edit-ip-location">LOCATION</label><input id="edit-ip-location" name="location" required maxlength="200"></div>
+      <div class="field"><label for="edit-ip-system">SYSTEM</label><input id="edit-ip-system" name="system" required maxlength="200"></div>
+      <div class="field"><label for="edit-ip-addr">IP</label><input id="edit-ip-addr" name="ip" required maxlength="100"></div>
+      <div class="field"><label for="edit-ip-remark">REMARK</label><input id="edit-ip-remark" name="remark" maxlength="500" placeholder="Optional"></div>
+    </div>
+    <div class="dialog-actions">
+      <button class="submit" type="submit">SAVE CHANGES</button>
+      <button class="plain-button" id="cancel-edit-ip" type="button">CANCEL</button>
+    </div>
+    <p class="status" id="edit-ip-status" role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -475,10 +530,13 @@ const ENC_PREFIX = "ENC::";
 let sessionPageCode = "";
 let sessionViewCode = "";
 let passwordRows = [];
+let ipRows = [];
 let noteRows = [];
 let passwordViewUnlocked = false;
 let editingRow = null;
+let editingIpRow = null;
 let activeChipFilter = { kind: "all", value: "" };
+let activeIpChipFilter = { kind: "all", value: "" };
 let idleDeadline = 0;
 let idleInterval = null;
 let toastTimer = null;
@@ -618,6 +676,12 @@ async function getPasswordRows() {
   })));
 }
 
+async function getIpRows() {
+  const result = await jsonp({ action: "listIps", code: sessionPageCode });
+  if (!result || !result.ok) throw new Error(result && result.error ? result.error : "Could not read IP entries.");
+  return result.rows || [];
+}
+
 async function getNoteRows() {
   const result = await jsonp({ action: "listNotes", code: sessionPageCode });
   if (!result || !result.ok) throw new Error(result && result.error ? result.error : "Could not read to-do notes.");
@@ -652,7 +716,11 @@ document.getElementById("login-form").addEventListener("submit", async event => 
     document.getElementById("login-card").classList.add("hidden");
     document.getElementById("register").classList.remove("hidden");
     startIdleWatcher();
-    noteRows = await getNoteRows();
+    const [loadedIps, loadedNotes] = await Promise.all([getIpRows(), getNoteRows()]);
+    ipRows = loadedIps;
+    noteRows = loadedNotes;
+    renderIpFilterChips();
+    renderIpEntries();
     renderNotes();
   } catch (error) {
     status.textContent = error.message;
@@ -667,9 +735,11 @@ function logoutUser(message = "") {
   sessionPageCode = "";
   sessionViewCode = "";
   passwordRows = [];
+  ipRows = [];
   noteRows = [];
   passwordViewUnlocked = false;
   activeChipFilter = { kind: "all", value: "" };
+  activeIpChipFilter = { kind: "all", value: "" };
   document.getElementById("register").classList.add("hidden");
   document.getElementById("login-card").classList.remove("hidden");
   document.getElementById("login-code").value = "";
@@ -684,11 +754,16 @@ function logoutUser(message = "") {
   document.getElementById("vault-controls").classList.add("hidden");
   document.getElementById("saved-search").value = "";
   document.getElementById("saved-results").replaceChildren();
+  document.getElementById("ip-form").reset();
+  document.getElementById("ip-status").textContent = "";
+  document.getElementById("ip-search").value = "";
+  document.getElementById("ip-filter-chips").replaceChildren();
+  document.getElementById("ip-results").replaceChildren();
   document.getElementById("notes-list").replaceChildren();
 }
 document.getElementById("logout").addEventListener("click", () => logoutUser(""));
 
-// --- Add Entry ---
+// --- Add Credential Entry ---
 document.getElementById("toggle-password").addEventListener("click", event => {
   const field = document.getElementById("password");
   const show = field.type === "password";
@@ -761,7 +836,7 @@ form.addEventListener("submit", async event => {
   }
 });
 
-// --- Registry ---
+// --- Saved Credential Registry ---
 document.getElementById("view-form").addEventListener("submit", async event => {
   event.preventDefault();
   const msg = document.getElementById("view-status");
@@ -952,7 +1027,7 @@ function renderSavedEntries() {
 }
 document.getElementById("saved-search").addEventListener("input", renderSavedEntries);
 
-// --- Edit Dialog ---
+// --- Edit Credential Dialog ---
 function openEdit(row) {
   editingRow = row.rowNumber;
   document.getElementById("edit-property").value = row.location || "";
@@ -993,6 +1068,215 @@ document.getElementById("edit-form").addEventListener("submit", async event => {
     showToast("Entry updated");
   } catch (error) {
     editStatus.textContent = error.message || "Could not update entry.";
+    editStatus.className = "status error";
+  }
+});
+
+// --- IP Registry ---
+const ipForm = document.getElementById("ip-form");
+const ipStatus = document.getElementById("ip-status");
+ipForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(ipForm).entries());
+  const duplicate = ipRows.some(r =>
+    r.ip.trim().toLowerCase() === values.ip.trim().toLowerCase() &&
+    r.location.trim().toLowerCase() === values.location.trim().toLowerCase()
+  );
+  if (duplicate && !window.confirm("This IP is already saved under this Location. Save anyway?")) {
+    return;
+  }
+
+  const submitBtn = document.getElementById("ip-submit");
+  submitBtn.disabled = true;
+  ipStatus.textContent = "Saving IP to Google Sheet…";
+  ipStatus.className = "status";
+  try {
+    await postToSheet({
+      action: "saveIp",
+      location: values.location.trim(),
+      system: values.system.trim(),
+      ip: values.ip.trim(),
+      remark: (values.remark || "").trim()
+    });
+    ipRows = await getIpRows();
+    renderIpFilterChips();
+    renderIpEntries();
+    ipStatus.textContent = "IP saved to the IP Registry sheet.";
+    ipStatus.className = "status ok";
+    ipForm.reset();
+  } catch (error) {
+    ipStatus.textContent = error.message || "Could not save IP to Google Sheet.";
+    ipStatus.className = "status error";
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+document.getElementById("refresh-ips").addEventListener("click", async () => {
+  try {
+    ipRows = await getIpRows();
+    renderIpFilterChips();
+    renderIpEntries();
+    showToast("IP Registry refreshed");
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+document.getElementById("export-ip-csv").addEventListener("click", () => {
+  if (!ipRows.length) return showToast("No IP entries to export");
+  const headers = ["LOCATION", "SYSTEM", "IP", "REMARK", "UPDATED"];
+  const esc = v => `"${String(v || "").replace(/"/g, '""')}"`;
+  const lines = [headers.join(",")].concat(
+    ipRows.map(r => [r.location, r.system, r.ip, r.remark, r.updated].map(esc).join(","))
+  );
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `ip-registry-backup.csv`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  showToast("IP CSV backup downloaded");
+});
+
+function renderIpFilterChips() {
+  const wrap = document.getElementById("ip-filter-chips");
+  wrap.replaceChildren();
+  const locations = [...new Set(ipRows.map(r => r.location).filter(Boolean))].sort();
+
+  const addChip = (label, kind, value) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (activeIpChipFilter.kind === kind && activeIpChipFilter.value === value ? " active" : "");
+    btn.textContent = label;
+    btn.addEventListener("click", () => {
+      activeIpChipFilter = { kind, value };
+      renderIpFilterChips();
+      renderIpEntries();
+    });
+    wrap.appendChild(btn);
+  };
+
+  addChip("ALL", "all", "");
+  locations.forEach(loc => addChip(loc, "location", loc));
+}
+
+function renderIpEntries() {
+  const query = document.getElementById("ip-search").value.trim().toLocaleLowerCase();
+  const rows = ipRows.slice()
+    .sort((a, b) =>
+      String(a.location || "").localeCompare(String(b.location || ""), undefined, { sensitivity: "base", numeric: true }) ||
+      String(a.ip || "").localeCompare(String(b.ip || ""), undefined, { sensitivity: "base", numeric: true })
+    )
+    .filter(row => {
+      if (activeIpChipFilter.kind === "location" && row.location !== activeIpChipFilter.value) return false;
+      if (!query) return true;
+      return [row.location, row.system, row.ip, row.remark, row.updated].some(v => String(v || "").toLocaleLowerCase().includes(query));
+    });
+
+  const results = document.getElementById("ip-results");
+  results.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.textContent = ipRows.length ? "No matching IP entries." : "No IP entries saved yet.";
+    empty.style.padding = "16px";
+    empty.style.color = "var(--muted)";
+    results.appendChild(empty);
+    return;
+  }
+
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  ["LOCATION", "SYSTEM", "IP", "REMARK", "UPDATED", "ACTION"].forEach(label => {
+    const th = document.createElement("th");
+    th.textContent = label;
+    head.appendChild(th);
+  });
+
+  const body = table.createTBody();
+  rows.forEach(rowData => {
+    const row = body.insertRow();
+    row.insertCell().textContent = rowData.location || "";
+    row.insertCell().textContent = rowData.system || "";
+
+    const ipCell = row.insertCell();
+    const wrap = document.createElement("div");
+    wrap.className = "cell-inline mono";
+    wrap.append(document.createTextNode(rowData.ip || ""));
+    if (rowData.ip) {
+      const cp = document.createElement("button");
+      cp.type = "button"; cp.className = "plain-button"; cp.textContent = "COPY";
+      cp.addEventListener("click", () => copyText(rowData.ip));
+      wrap.append(cp);
+    }
+    ipCell.append(wrap);
+
+    row.insertCell().textContent = rowData.remark || "";
+
+    const dateCell = row.insertCell();
+    dateCell.className = "mono";
+    dateCell.textContent = rowData.updated || "—";
+
+    const actionCell = row.insertCell();
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    const edit = document.createElement("button");
+    edit.type = "button"; edit.className = "plain-button"; edit.textContent = "EDIT";
+    edit.addEventListener("click", () => openEditIp(rowData));
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "delete-entry"; remove.textContent = "DELETE";
+    remove.addEventListener("click", async () => {
+      if (!window.confirm("Delete this IP entry from Google Sheet?")) return;
+      try {
+        await postToSheet({ action: "deleteIp", rowNumber: String(rowData.rowNumber) });
+        ipRows = await getIpRows();
+        renderIpFilterChips();
+        renderIpEntries();
+        showToast("IP entry deleted");
+      } catch (error) {
+        showToast(error.message || "Could not delete IP entry");
+      }
+    });
+    actions.append(edit, remove);
+    actionCell.append(actions);
+  });
+  results.appendChild(table);
+}
+document.getElementById("ip-search").addEventListener("input", renderIpEntries);
+
+function openEditIp(row) {
+  editingIpRow = row.rowNumber;
+  document.getElementById("edit-ip-location").value = row.location || "";
+  document.getElementById("edit-ip-system").value = row.system || "";
+  document.getElementById("edit-ip-addr").value = row.ip || "";
+  document.getElementById("edit-ip-remark").value = row.remark || "";
+  document.getElementById("edit-ip-status").textContent = "";
+  document.getElementById("edit-ip-dialog").showModal();
+}
+document.getElementById("cancel-edit-ip").addEventListener("click", () => document.getElementById("edit-ip-dialog").close());
+
+document.getElementById("edit-ip-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const editStatus = document.getElementById("edit-ip-status");
+  editStatus.textContent = "Saving…";
+  editStatus.className = "status";
+  try {
+    await postToSheet({
+      action: "updateIp",
+      rowNumber: String(editingIpRow),
+      location: values.location.trim(),
+      system: values.system.trim(),
+      ip: values.ip.trim(),
+      remark: (values.remark || "").trim()
+    });
+    ipRows = await getIpRows();
+    document.getElementById("edit-ip-dialog").close();
+    renderIpFilterChips();
+    renderIpEntries();
+    showToast("IP entry updated");
+  } catch (error) {
+    editStatus.textContent = error.message || "Could not update IP entry.";
     editStatus.className = "status error";
   }
 });
