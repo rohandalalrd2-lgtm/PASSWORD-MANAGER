@@ -4,102 +4,361 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Password Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:light;
-  --ink:#172337;--muted:#64748b;--line:#dce3ec;--accent:#256b63;--accent-dark:#1c514c;--accent-soft:#edf7f5;
-  --bg:#f4f7fa;--surface:#ffffff;--surface-alt:#f7f9fb;--danger:#b42318;--danger-bg:#fff5f5;--danger-line:#f0c7c7;
-  --success:#16704f;--shadow:0 24px 70px #14243b14;
+  --ink:#0f172a;
+  --ink-soft:#334155;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --line-strong:#cbd5e1;
+  --accent:#2563eb;
+  --accent-dark:#1d4ed8;
+  --accent-soft:#eff6ff;
+  --accent-ring:rgba(37,99,235,.18);
+  --bg:#f1f5f9;
+  --bg-glow:radial-gradient(circle at 12% 0%,rgba(37,99,235,.09),transparent 42%),radial-gradient(circle at 88% 100%,rgba(14,165,233,.08),transparent 40%);
+  --surface:#ffffff;
+  --surface-alt:#f8fafc;
+  --row-hover:#f1f5f9;
+  --danger:#dc2626;
+  --danger-bg:#fef2f2;
+  --danger-line:#fecaca;
+  --success:#059669;
+  --shadow:0 20px 50px -12px rgba(15,23,42,.12),0 4px 12px -2px rgba(15,23,42,.05);
+  --font-sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  --ink:#eef3f8;--muted:#94a3b8;--line:#263447;--accent:#34a89a;--accent-dark:#298c80;--accent-soft:#142f2d;
-  --bg:#0d1520;--surface:#131e2c;--surface-alt:#192638;--danger:#f87171;--danger-bg:#2a1719;--danger-line:#5c282b;
-  --success:#34d399;--shadow:0 24px 70px #00000055;
+  --ink:#f8fafc;
+  --ink-soft:#cbd5e1;
+  --muted:#94a3b8;
+  --line:#1e293b;
+  --line-strong:#334155;
+  --accent:#3b82f6;
+  --accent-dark:#2563eb;
+  --accent-soft:rgba(59,130,246,.14);
+  --accent-ring:rgba(59,130,246,.28);
+  --bg:#0b1120;
+  --bg-glow:radial-gradient(circle at 15% 0%,rgba(59,130,246,.16),transparent 45%),radial-gradient(circle at 85% 100%,rgba(14,165,233,.10),transparent 40%);
+  --surface:#111827;
+  --surface-alt:#162033;
+  --row-hover:#1e293b;
+  --danger:#f87171;
+  --danger-bg:rgba(239,68,68,.12);
+  --danger-line:rgba(239,68,68,.32);
+  --success:#34d399;
+  --shadow:0 24px 60px -12px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);
 }
+
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 18px;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .2s,color .2s}
-main,.login-card{width:min(100%,1160px);padding:clamp(24px,4vw,44px);background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
-.login-card{width:min(100%,460px);text-align:center}
-.login-card h1{margin:0 0 8px;font-size:28px;letter-spacing:-.03em}
-.login-sub{margin:0 0 24px;color:var(--muted);font-size:14px}
+body{
+  margin:0;
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  padding:28px 18px;
+  background:var(--bg-glow),var(--bg);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  font-size:15px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  transition:background .2s,color .2s;
+}
 
-.main-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
-.brand{display:flex;align-items:center;gap:12px}
-.brand h1{margin:0;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em}
-.lock-badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+main,.login-card{
+  position:relative;
+  overflow:hidden;
+  width:min(100%,1180px);
+  padding:clamp(24px,4vw,42px);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:20px;
+  box-shadow:var(--shadow);
+}
+main::before,.login-card::before{
+  content:"";
+  position:absolute;
+  inset:0 0 auto 0;
+  height:4px;
+  background:linear-gradient(90deg,var(--accent),#0ea5e9);
+}
+
+.login-card{width:min(100%,440px);text-align:center;padding:40px 34px}
+.login-card h1{margin:0 0 6px;font-size:26px;font-weight:800;letter-spacing:-.03em}
+.login-sub{margin:0 0 26px;color:var(--muted);font-size:13.5px;font-weight:500}
+
+.main-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:clamp(21px,3vw,27px);font-weight:800;letter-spacing:-.03em}
+.lock-badge{
+  font-family:var(--font-mono);
+  font-size:12px;
+  font-weight:600;
+  padding:5px 11px;
+  border-radius:999px;
+  background:var(--accent-soft);
+  color:var(--accent);
+  border:1px solid rgba(37,99,235,.18);
+}
+
 .header-actions{display:flex;align-items:center;gap:8px}
-.icon-btn{height:40px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.icon-btn:hover{background:var(--surface-alt)}
+.icon-btn{
+  height:38px;
+  padding:0 14px;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid var(--line-strong);
+  border-radius:10px;
+  background:var(--surface);
+  color:var(--ink-soft);
+  font:inherit;
+  font-size:12.5px;
+  font-weight:700;
+  letter-spacing:.02em;
+  cursor:pointer;
+  transition:all .15s;
+}
+.icon-btn:hover{background:var(--surface-alt);color:var(--ink);border-color:var(--muted)}
 
-.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:24px;padding-bottom:12px;flex-wrap:wrap}
-.tab-btn{height:42px;padding:0 18px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.tab-btn:hover{color:var(--ink);background:var(--surface-alt)}
-.tab-btn.active{background:var(--accent);color:#fff}
+.tabs{
+  display:flex;
+  gap:6px;
+  padding:5px;
+  background:var(--surface-alt);
+  border:1px solid var(--line);
+  border-radius:12px;
+  margin-bottom:26px;
+  width:fit-content;
+  max-width:100%;
+  flex-wrap:wrap;
+}
+.tab-btn{
+  height:38px;
+  padding:0 18px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:var(--muted);
+  font:inherit;
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:.02em;
+  cursor:pointer;
+  transition:all .15s;
+}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{
+  background:var(--accent);
+  color:#fff;
+  box-shadow:0 4px 12px rgba(37,99,235,.28);
+}
 
-.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
 .field{display:flex;flex-direction:column;gap:7px;text-align:left}
 .field.full{grid-column:1/-1}
-label{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-input,textarea{width:100%;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px}
-input{height:48px}
+label{
+  color:var(--ink-soft);
+  font-size:11.5px;
+  font-weight:700;
+  letter-spacing:.07em;
+  text-transform:uppercase;
+}
+input,textarea{
+  width:100%;
+  padding:0 14px;
+  border:1px solid var(--line-strong);
+  border-radius:10px;
+  background:var(--surface);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  font-size:14.5px;
+  font-weight:500;
+  transition:border-color .15s,box-shadow .15s;
+}
+input{height:46px}
 textarea{min-height:96px;padding:12px 14px;resize:vertical}
-input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #256b6333}
+input::placeholder,textarea::placeholder{color:var(--muted);font-weight:400}
+input:focus,textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 3.5px var(--accent-ring);
+}
+#password,#edit-password,#ip,#edit-ip{font-family:var(--font-mono);font-size:14px}
 
 .password-wrap{display:flex;gap:8px}
-.password-wrap input{flex:1}
-.submit,.secondary,.plain-button{height:48px;padding:0 18px;border:0;border-radius:10px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,opacity .15s}
-.submit{width:100%;margin-top:20px;background:var(--accent);color:#fff}
-.submit:hover{background:var(--accent-dark)}
-.submit:disabled{opacity:.6;cursor:wait}
-.secondary{background:var(--accent-soft);color:var(--accent)}
-.secondary:hover{opacity:.88}
-.plain-button{height:34px;padding:0 10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12px;white-space:nowrap}
-.plain-button:hover{background:var(--surface-alt)}
-.delete-entry{height:34px;padding:0 10px;border:1px solid var(--danger-line);border-radius:8px;background:var(--danger-bg);color:var(--danger);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.delete-entry:hover{opacity:.85}
+.password-wrap input{flex:1;min-width:0}
 
-.status{min-height:22px;margin:12px 0 0;font-size:14px;font-weight:600}
+.submit,.secondary,.plain-button{
+  height:46px;
+  padding:0 18px;
+  border:0;
+  border-radius:10px;
+  font-family:var(--font-sans);
+  font-size:13.5px;
+  font-weight:700;
+  letter-spacing:.02em;
+  cursor:pointer;
+  transition:all .15s;
+}
+.submit{
+  width:100%;
+  margin-top:22px;
+  background:linear-gradient(180deg,var(--accent),var(--accent-dark));
+  color:#fff;
+  box-shadow:0 6px 16px rgba(37,99,235,.26);
+}
+.submit:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.submit:active{transform:translateY(0)}
+.submit:disabled{opacity:.6;cursor:wait;transform:none}
+
+.secondary{
+  background:var(--accent-soft);
+  color:var(--accent);
+  border:1px solid rgba(37,99,235,.2);
+  white-space:nowrap;
+}
+.secondary:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.plain-button{
+  height:30px;
+  padding:0 10px;
+  border:1px solid var(--line-strong);
+  border-radius:7px;
+  background:var(--surface);
+  color:var(--ink-soft);
+  font-size:11.5px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.plain-button:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+
+.delete-entry{
+  height:30px;
+  padding:0 10px;
+  border:1px solid var(--danger-line);
+  border-radius:7px;
+  background:var(--danger-bg);
+  color:var(--danger);
+  font-family:var(--font-sans);
+  font-size:11.5px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all .15s;
+}
+.delete-entry:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+
+.status{min-height:22px;margin:12px 0 0;font-size:13.5px;font-weight:600}
 .status.ok{color:var(--success)}
 .status.error{color:var(--danger)}
 .hidden{display:none!important}
 
-.vault-toolbar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:16px}
+.vault-toolbar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:16px}
 .vault-toolbar .field{flex:1;min-width:240px}
+
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
-.chip{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-alt);color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.chip{
+  height:32px;
+  padding:0 13px;
+  border:1px solid var(--line-strong);
+  border-radius:999px;
+  background:var(--surface-alt);
+  color:var(--ink-soft);
+  font:inherit;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all .15s;
+}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
 .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
-.table-wrap{overflow:auto;margin-top:16px;border:1px solid var(--line);border-radius:12px}
-table{width:100%;border-collapse:collapse;font-size:14px}
+.table-wrap{
+  overflow:auto;
+  margin-top:16px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface);
+}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{background:var(--surface-alt);color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.08em;white-space:nowrap}
+th{
+  background:var(--surface-alt);
+  color:var(--muted);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:var(--row-hover)}
 tr:last-child td{border-bottom:0}
 .cell-inline{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
-.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
+.mono{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
 .row-actions{display:flex;gap:6px}
 
-.notes-list{display:grid;gap:10px;list-style:none;margin:18px 0 0;padding:0}
-.note-row{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface-alt)}
-.note-row input[type=checkbox]{width:19px;height:19px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent)}
-.note-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.note-date{font-size:12px;color:var(--muted);white-space:nowrap}
+.notes-list{display:grid;gap:10px;list-style:none;margin:20px 0 0;padding:0}
+.note-row{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:14px 16px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface-alt);
+}
+.note-row input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;margin:3px 0 0;accent-color:var(--accent);cursor:pointer}
+.note-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500}
+.note-date{font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap}
 .note-row.is-done .note-text{color:var(--muted);text-decoration:line-through}
 
-dialog{width:min(calc(100% - 28px),640px);padding:28px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
-dialog::backdrop{background:#09111eaa}
-dialog h2{margin:0 0 18px;font-size:20px}
+dialog{
+  width:min(calc(100% - 28px),640px);
+  padding:28px;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:var(--surface);
+  color:var(--ink);
+  box-shadow:var(--shadow);
+}
+dialog::backdrop{background:rgba(11,17,32,.72);backdrop-filter:blur(4px)}
+dialog h2{margin:0 0 18px;font-size:20px;font-weight:800;letter-spacing:-.02em}
 dialog .fields{grid-template-columns:1fr 1fr}
-.dialog-actions{display:flex;gap:10px;margin-top:20px}
+.dialog-actions{display:flex;gap:10px;margin-top:22px}
 .dialog-actions .submit{margin:0;flex:1}
-.dialog-actions .plain-button{height:48px;padding:0 18px}
+.dialog-actions .plain-button{height:46px;padding:0 18px;font-size:13.5px}
 
-.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:14px;font-weight:700;box-shadow:0 12px 30px #00000033;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s;z-index:999}
+.toast{
+  position:fixed;
+  bottom:24px;
+  right:24px;
+  padding:12px 18px;
+  border-radius:10px;
+  background:var(--ink);
+  color:var(--surface);
+  font-size:13.5px;
+  font-weight:700;
+  box-shadow:0 14px 32px rgba(0,0,0,.28);
+  opacity:0;
+  transform:translateY(10px);
+  pointer-events:none;
+  transition:opacity .2s,transform .2s;
+  z-index:999;
+}
 .toast.show{opacity:1;transform:translateY(0)}
 
 @media(max-width:780px){
   .fields,dialog .fields{grid-template-columns:1fr}
   .password-wrap{flex-wrap:wrap}
+  .tabs{width:100%}
+  .tab-btn{flex:1;text-align:center}
 }
 </style>
 </head>
@@ -112,7 +371,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
     <div class="field">
       <input id="login-code" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter access passcode" required>
     </div>
-    <button class="submit" id="login-submit" type="submit">UNLOCK</button>
+    <button class="submit" id="login-submit" type="submit">UNLOCK VAULT</button>
     <p class="status" id="login-status" role="status" aria-live="polite"></p>
   </form>
 </section>
@@ -138,9 +397,9 @@ dialog .fields{grid-template-columns:1fr 1fr}
   <section id="tab-add" class="tab-panel">
     <form id="entry-form" autocomplete="off">
       <div class="fields">
-        <div class="field"><label for="property">LOCATION</label><input id="property" name="property" required maxlength="200"></div>
-        <div class="field"><label for="ip">IP</label><input id="ip" name="ip" maxlength="100" placeholder="Optional"></div>
-        <div class="field"><label for="location">USER</label><input id="location" name="location" required maxlength="200"></div>
+        <div class="field"><label for="property">LOCATION</label><input id="property" name="property" required maxlength="200" placeholder="e.g. Server Room"></div>
+        <div class="field"><label for="ip">IP ADDRESS</label><input id="ip" name="ip" maxlength="100" placeholder="Optional"></div>
+        <div class="field"><label for="location">USER</label><input id="location" name="location" required maxlength="200" placeholder="e.g. Admin"></div>
         <div class="field"><label for="type">TYPE</label><input id="type" name="type" maxlength="100" placeholder="Optional"></div>
         <div class="field"><label for="user">USERNAME</label><input id="user" name="user" required maxlength="300"></div>
         <div class="field">
@@ -148,7 +407,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
           <div class="password-wrap">
             <input id="password" name="password" type="password" required maxlength="2000" autocomplete="new-password">
             <button class="secondary" type="button" id="toggle-password">SHOW</button>
-            <button class="secondary" type="button" id="gen-password">GENERATE</button>
+            <button class="secondary" type="button" id="gen-password">GEN</button>
           </div>
         </div>
       </div>
@@ -199,7 +458,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
   <form id="edit-form" autocomplete="off">
     <div class="fields">
       <div class="field"><label for="edit-property">LOCATION</label><input id="edit-property" name="property" required maxlength="200"></div>
-      <div class="field"><label for="edit-ip">IP</label><input id="edit-ip" name="ip" maxlength="100" placeholder="Optional"></div>
+      <div class="field"><label for="edit-ip">IP ADDRESS</label><input id="edit-ip" name="ip" maxlength="100" placeholder="Optional"></div>
       <div class="field"><label for="edit-location">USER</label><input id="edit-location" name="location" required maxlength="200"></div>
       <div class="field"><label for="edit-type">TYPE</label><input id="edit-type" name="type" maxlength="100" placeholder="Optional"></div>
       <div class="field"><label for="edit-user">USERNAME</label><input id="edit-user" name="user" required maxlength="300"></div>
@@ -277,7 +536,7 @@ function generateStrongPassword(length = 16) {
   return Array.from(arr, n => chars[n % chars.length]).join("");
 }
 
-// --- AES-GCM Encryption (graceful fallback if Web Crypto unavailable) ---
+// --- AES-GCM Encryption ---
 async function deriveKey(passcode) {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(passcode), "PBKDF2", false, ["deriveKey"]);
@@ -615,6 +874,7 @@ function renderSavedEntries() {
     const empty = document.createElement("p");
     empty.textContent = "No matching entries.";
     empty.style.padding = "16px";
+    empty.style.color = "var(--muted)";
     results.appendChild(empty);
     return;
   }
@@ -632,7 +892,6 @@ function renderSavedEntries() {
     const row = body.insertRow();
     row.insertCell().textContent = rowData.location || "";
 
-    // IP + Copy
     const ipCell = row.insertCell();
     if (rowData.ip) {
       const wrap = document.createElement("div");
@@ -648,7 +907,6 @@ function renderSavedEntries() {
     row.insertCell().textContent = rowData.user || "";
     row.insertCell().textContent = rowData.type || "";
 
-    // Username + Copy
     const userCell = row.insertCell();
     const userWrap = document.createElement("div");
     userWrap.className = "cell-inline";
@@ -661,7 +919,6 @@ function renderSavedEntries() {
     }
     userCell.append(userWrap);
 
-    // Password + Show/Hide + Copy
     const passCell = row.insertCell();
     const passWrap = document.createElement("div");
     passWrap.className = "cell-inline mono";
@@ -681,7 +938,9 @@ function renderSavedEntries() {
     passWrap.append(passText, showBtn, copyPassBtn);
     passCell.append(passWrap);
 
-    row.insertCell().textContent = rowData.updated || "—";
+    const dateCell = row.insertCell();
+    dateCell.className = "mono";
+    dateCell.textContent = rowData.updated || "—";
 
     const actionCell = row.insertCell();
     const actions = document.createElement("div");
