@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Node-Registry</title>
+<title>Node Registry</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -74,7 +74,7 @@ body{
 main,.login-card{
   position:relative;
   overflow:hidden;
-  width:min(100%,1180px);
+  width:min(100%,1220px);
   padding:clamp(24px,4vw,42px);
   background:var(--surface);
   border:1px solid var(--line);
@@ -150,8 +150,8 @@ main::before,.login-card::before{
 }
 
 .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
-.fields-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 20px}
 .field{display:flex;flex-direction:column;gap:7px;text-align:left}
+.field.span-2{grid-column:span 2}
 .field.full{grid-column:1/-1}
 label{
   color:var(--ink-soft);
@@ -180,7 +180,7 @@ input:focus,textarea:focus{
   border-color:var(--accent);
   box-shadow:0 0 0 3.5px var(--accent-ring);
 }
-#password,#edit-password,#ip,#edit-ip,#ip-addr,#edit-ip-addr{font-family:var(--font-mono);font-size:14px}
+#password,#edit-password,#ip,#edit-ip,#ip-addr,#edit-ip-addr,#ip-link,#edit-ip-link{font-family:var(--font-mono);font-size:14px}
 
 .password-wrap{display:flex;gap:8px}
 .password-wrap input{flex:1;min-width:0}
@@ -216,18 +216,26 @@ input:focus,textarea:focus{
 }
 .secondary:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
 
-.plain-button{
+.plain-button,.link-btn{
   height:30px;
   padding:0 10px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
   border:1px solid var(--line-strong);
   border-radius:7px;
   background:var(--surface);
   color:var(--ink-soft);
+  font-family:var(--font-sans);
   font-size:11.5px;
   font-weight:700;
+  text-decoration:none;
   white-space:nowrap;
+  cursor:pointer;
+  transition:all .15s;
 }
-.plain-button:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.plain-button:hover,.link-btn:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.link-btn{background:var(--accent-soft);color:var(--accent);border-color:rgba(37,99,235,.25)}
 
 .delete-entry{
   height:30px;
@@ -345,11 +353,9 @@ dialog .fields{grid-template-columns:1fr 1fr}
 }
 .toast.show{opacity:1;transform:translateY(0)}
 
-@media(max-width:860px){
-  .fields-4{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @media(max-width:780px){
-  .fields,.fields-4,dialog .fields{grid-template-columns:1fr}
+  .fields,dialog .fields{grid-template-columns:1fr}
+  .field.span-2{grid-column:auto}
   .password-wrap{flex-wrap:wrap}
   .tabs{width:100%}
   .tab-btn{flex:1;text-align:center}
@@ -359,7 +365,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
 <body>
 
 <section class="login-card" id="login-card">
-  <h1>NODE-REGISTRY</h1>
+  <h1>NODE REGISTRY</h1>
   <form id="login-form" autocomplete="off">
     <div class="field">
       <input id="login-code" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter access passcode" required>
@@ -372,7 +378,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
 <main id="register" class="hidden">
   <div class="main-header">
     <div class="brand">
-      <h1>NODE-REGISTRY</h1>
+      <h1>NODE REGISTRY</h1>
     </div>
     <div class="header-actions">
       <button class="icon-btn" id="theme-toggle" type="button">DARK MODE</button>
@@ -391,10 +397,10 @@ dialog .fields{grid-template-columns:1fr 1fr}
   <section id="tab-add" class="tab-panel">
     <form id="entry-form" autocomplete="off">
       <div class="fields">
-        <div class="field"><label for="property">LOCATION</label><input id="property" name="property" required maxlength="200" placeholder=""></div>
-        <div class="field"><label for="ip">IP ADDRESS</label><input id="ip" name="ip" maxlength="100" placeholder=""></div>
-        <div class="field"><label for="location">USER</label><input id="location" name="location" required maxlength="200" placeholder=""></div>
-        <div class="field"><label for="type">TYPE</label><input id="type" name="type" maxlength="100" placeholder=""></div>
+        <div class="field"><label for="property">LOCATION</label><input id="property" name="property" required maxlength="200" placeholder="e.g. Server Room"></div>
+        <div class="field"><label for="ip">IP ADDRESS</label><input id="ip" name="ip" maxlength="100" placeholder="Optional"></div>
+        <div class="field"><label for="location">USER</label><input id="location" name="location" required maxlength="200" placeholder="e.g. Admin"></div>
+        <div class="field"><label for="type">TYPE</label><input id="type" name="type" maxlength="100" placeholder="Optional"></div>
         <div class="field"><label for="user">USERNAME</label><input id="user" name="user" required maxlength="300"></div>
         <div class="field">
           <label for="password">PASSWORD</label>
@@ -438,11 +444,12 @@ dialog .fields{grid-template-columns:1fr 1fr}
   <!-- TAB 3: IP REGISTRY -->
   <section id="tab-ips" class="tab-panel hidden">
     <form id="ip-form" autocomplete="off">
-      <div class="fields-4">
+      <div class="fields">
         <div class="field"><label for="ip-location">LOCATION</label><input id="ip-location" name="location" required maxlength="200" placeholder="e.g. Server Room"></div>
         <div class="field"><label for="ip-system">SYSTEM</label><input id="ip-system" name="system" required maxlength="200" placeholder="e.g. POS Server 01"></div>
         <div class="field"><label for="ip-addr">IP</label><input id="ip-addr" name="ip" required maxlength="100" placeholder="e.g. 10.10.11.15"></div>
-        <div class="field"><label for="ip-remark">REMARK</label><input id="ip-remark" name="remark" maxlength="500" placeholder="Optional"></div>
+        <div class="field"><label for="ip-link">LINK</label><input id="ip-link" name="link" maxlength="500" placeholder="Optional (e.g. http://10.10.11.15)"></div>
+        <div class="field span-2"><label for="ip-remark">REMARK</label><input id="ip-remark" name="remark" maxlength="500" placeholder="Optional"></div>
       </div>
       <button class="submit" id="ip-submit" style="max-width:240px" type="submit">SAVE IP</button>
       <p class="status" id="ip-status" role="status" aria-live="polite"></p>
@@ -452,7 +459,7 @@ dialog .fields{grid-template-columns:1fr 1fr}
       <div class="vault-toolbar">
         <div class="field">
           <label for="ip-search">SEARCH SAVED IPs</label>
-          <input id="ip-search" type="search" placeholder="Search location, system, IP, or remark" autocomplete="off">
+          <input id="ip-search" type="search" placeholder="Search location, system, IP, link, or remark" autocomplete="off">
         </div>
         <button class="secondary" id="refresh-ips" type="button">REFRESH</button>
         <button class="secondary" id="export-ip-csv" type="button">EXPORT CSV</button>
@@ -510,7 +517,8 @@ dialog .fields{grid-template-columns:1fr 1fr}
       <div class="field"><label for="edit-ip-location">LOCATION</label><input id="edit-ip-location" name="location" required maxlength="200"></div>
       <div class="field"><label for="edit-ip-system">SYSTEM</label><input id="edit-ip-system" name="system" required maxlength="200"></div>
       <div class="field"><label for="edit-ip-addr">IP</label><input id="edit-ip-addr" name="ip" required maxlength="100"></div>
-      <div class="field"><label for="edit-ip-remark">REMARK</label><input id="edit-ip-remark" name="remark" maxlength="500" placeholder="Optional"></div>
+      <div class="field"><label for="edit-ip-link">LINK</label><input id="edit-ip-link" name="link" maxlength="500" placeholder="Optional"></div>
+      <div class="field full"><label for="edit-ip-remark">REMARK</label><input id="edit-ip-remark" name="remark" maxlength="500" placeholder="Optional"></div>
     </div>
     <div class="dialog-actions">
       <button class="submit" type="submit">SAVE CHANGES</button>
@@ -571,6 +579,17 @@ async function copyText(text, isPassword = false) {
   } catch {
     showToast("Could not copy to clipboard");
   }
+}
+
+function formatSafeUrl(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "";
+  const withProto = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : "http://" + trimmed;
+  try {
+    const parsed = new URL(withProto);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+  } catch {}
+  return "";
 }
 
 // --- Password Generator ---
@@ -1096,6 +1115,7 @@ ipForm.addEventListener("submit", async event => {
       location: values.location.trim(),
       system: values.system.trim(),
       ip: values.ip.trim(),
+      link: (values.link || "").trim(),
       remark: (values.remark || "").trim()
     });
     ipRows = await getIpRows();
@@ -1125,10 +1145,10 @@ document.getElementById("refresh-ips").addEventListener("click", async () => {
 
 document.getElementById("export-ip-csv").addEventListener("click", () => {
   if (!ipRows.length) return showToast("No IP entries to export");
-  const headers = ["LOCATION", "SYSTEM", "IP", "REMARK", "UPDATED"];
+  const headers = ["LOCATION", "SYSTEM", "IP", "LINK", "REMARK", "UPDATED"];
   const esc = v => `"${String(v || "").replace(/"/g, '""')}"`;
   const lines = [headers.join(",")].concat(
-    ipRows.map(r => [r.location, r.system, r.ip, r.remark, r.updated].map(esc).join(","))
+    ipRows.map(r => [r.location, r.system, r.ip, r.link, r.remark, r.updated].map(esc).join(","))
   );
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
@@ -1171,7 +1191,7 @@ function renderIpEntries() {
     .filter(row => {
       if (activeIpChipFilter.kind === "location" && row.location !== activeIpChipFilter.value) return false;
       if (!query) return true;
-      return [row.location, row.system, row.ip, row.remark, row.updated].some(v => String(v || "").toLocaleLowerCase().includes(query));
+      return [row.location, row.system, row.ip, row.link, row.remark, row.updated].some(v => String(v || "").toLocaleLowerCase().includes(query));
     });
 
   const results = document.getElementById("ip-results");
@@ -1187,7 +1207,7 @@ function renderIpEntries() {
 
   const table = document.createElement("table");
   const head = table.createTHead().insertRow();
-  ["LOCATION", "SYSTEM", "IP", "REMARK", "UPDATED", "ACTION"].forEach(label => {
+  ["LOCATION", "SYSTEM", "IP", "LINK", "REMARK", "UPDATED", "ACTION"].forEach(label => {
     const th = document.createElement("th");
     th.textContent = label;
     head.appendChild(th);
@@ -1210,6 +1230,36 @@ function renderIpEntries() {
       wrap.append(cp);
     }
     ipCell.append(wrap);
+
+    const linkCell = row.insertCell();
+    if (rowData.link) {
+      const linkWrap = document.createElement("div");
+      linkWrap.className = "cell-inline";
+      const safeHref = formatSafeUrl(rowData.link);
+      if (safeHref) {
+        const anchor = document.createElement("a");
+        anchor.className = "link-btn";
+        anchor.href = safeHref;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.title = rowData.link;
+        anchor.textContent = "OPEN";
+        linkWrap.append(anchor);
+      } else {
+        const span = document.createElement("span");
+        span.className = "mono";
+        span.textContent = rowData.link;
+        linkWrap.append(span);
+      }
+      const cpLink = document.createElement("button");
+      cpLink.type = "button"; cpLink.className = "plain-button"; cpLink.textContent = "COPY";
+      cpLink.title = rowData.link;
+      cpLink.addEventListener("click", () => copyText(rowData.link));
+      linkWrap.append(cpLink);
+      linkCell.append(linkWrap);
+    } else {
+      linkCell.textContent = "—";
+    }
 
     row.insertCell().textContent = rowData.remark || "";
 
@@ -1249,6 +1299,7 @@ function openEditIp(row) {
   document.getElementById("edit-ip-location").value = row.location || "";
   document.getElementById("edit-ip-system").value = row.system || "";
   document.getElementById("edit-ip-addr").value = row.ip || "";
+  document.getElementById("edit-ip-link").value = row.link || "";
   document.getElementById("edit-ip-remark").value = row.remark || "";
   document.getElementById("edit-ip-status").textContent = "";
   document.getElementById("edit-ip-dialog").showModal();
@@ -1268,6 +1319,7 @@ document.getElementById("edit-ip-form").addEventListener("submit", async event =
       location: values.location.trim(),
       system: values.system.trim(),
       ip: values.ip.trim(),
+      link: (values.link || "").trim(),
       remark: (values.remark || "").trim()
     });
     ipRows = await getIpRows();
