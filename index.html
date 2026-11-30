@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password Manager</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#172337;--muted:#64748b;--line:#dce3ec;--accent:#256b63;--accent-dark:#1c514c;--accent-soft:#edf7f5;
+  --bg:#f4f7fa;--surface:#ffffff;--surface-alt:#f7f9fb;--danger:#b42318;--danger-bg:#fff5f5;--danger-line:#f0c7c7;
+  --success:#16704f;--shadow:0 24px 70px #14243b14;
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#eef3f8;--muted:#94a3b8;--line:#263447;--accent:#34a89a;--accent-dark:#298c80;--accent-soft:#142f2d;
+  --bg:#0d1520;--surface:#131e2c;--surface-alt:#192638;--danger:#f87171;--danger-bg:#2a1719;--danger-line:#5c282b;
+  --success:#34d399;--shadow:0 24px 70px #00000055;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 18px;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .2s,color .2s}
+main,.login-card{width:min(100%,1160px);padding:clamp(24px,4vw,44px);background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.login-card{width:min(100%,460px);text-align:center}
+.login-card h1{margin:0 0 8px;font-size:28px;letter-spacing:-.03em}
+.login-sub{margin:0 0 24px;color:var(--muted);font-size:14px}
+
+.main-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{margin:0;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em}
+.lock-badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.header-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{height:40px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.icon-btn:hover{background:var(--surface-alt)}
+
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:24px;padding-bottom:12px;flex-wrap:wrap}
+.tab-btn{height:42px;padding:0 18px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tab-btn:hover{color:var(--ink);background:var(--surface-alt)}
+.tab-btn.active{background:var(--accent);color:#fff}
+
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.field{display:flex;flex-direction:column;gap:7px;text-align:left}
+.field.full{grid-column:1/-1}
+label{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+input,textarea{width:100%;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px}
+input{height:48px}
+textarea{min-height:96px;padding:12px 14px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #256b6333}
+
+.password-wrap{display:flex;gap:8px}
+.password-wrap input{flex:1}
+.submit,.secondary,.plain-button{height:48px;padding:0 18px;border:0;border-radius:10px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,opacity .15s}
+.submit{width:100%;margin-top:20px;background:var(--accent);color:#fff}
+.submit:hover{background:var(--accent-dark)}
+.submit:disabled{opacity:.6;cursor:wait}
+.secondary{background:var(--accent-soft);color:var(--accent)}
+.secondary:hover{opacity:.88}
+.plain-button{height:34px;padding:0 10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12px;white-space:nowrap}
+.plain-button:hover{background:var(--surface-alt)}
+.delete-entry{height:34px;padding:0 10px;border:1px solid var(--danger-line);border-radius:8px;background:var(--danger-bg);color:var(--danger);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.delete-entry:hover{opacity:.85}
+
+.status{min-height:22px;margin:12px 0 0;font-size:14px;font-weight:600}
+.status.ok{color:var(--success)}
+.status.error{color:var(--danger)}
+.hidden{display:none!important}
+
+.vault-toolbar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:16px}
+.vault-toolbar .field{flex:1;min-width:240px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+.chip{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-alt);color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.table-wrap{overflow:auto;margin-top:16px;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--surface-alt);color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.08em;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.cell-inline{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
+.row-actions{display:flex;gap:6px}
+
+.notes-list{display:grid;gap:10px;list-style:none;margin:18px 0 0;padding:0}
+.note-row{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface-alt)}
+.note-row input[type=checkbox]{width:19px;height:19px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent)}
+.note-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note-date{font-size:12px;color:var(--muted);white-space:nowrap}
+.note-row.is-done .note-text{color:var(--muted);text-decoration:line-through}
+
+dialog{width:min(calc(100% - 28px),640px);padding:28px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+dialog::backdrop{background:#09111eaa}
+dialog h2{margin:0 0 18px;font-size:20px}
+dialog .fields{grid-template-columns:1fr 1fr}
+.dialog-actions{display:flex;gap:10px;margin-top:20px}
+.dialog-actions .submit{margin:0;flex:1}
+.dialog-actions .plain-button{height:48px;padding:0 18px}
+
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:14px;font-weight:700;box-shadow:0 12px 30px #00000033;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s;z-index:999}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media(max-width:780px){
+  .fields,dialog .fields{grid-template-columns:1fr}
+  .password-wrap{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<section class="login-card" id="login-card">
+  <h1>PASSWORD MANAGER</h1>
+  <p class="login-sub">Server-verified access · Auto-locks after 5 min idle</p>
+  <form id="login-form" autocomplete="off">
+    <div class="field">
+      <input id="login-code" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter access passcode" required>
+    </div>
+    <button class="submit" id="login-submit" type="submit">UNLOCK</button>
+    <p class="status" id="login-status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<main id="register" class="hidden">
+  <div class="main-header">
+    <div class="brand">
+      <h1>PASSWORD MANAGER</h1>
+      <span class="lock-badge" id="idle-timer">Auto-lock: 5:00</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="theme-toggle" type="button">DARK MODE</button>
+      <button class="icon-btn" id="logout" type="button">LOG OUT</button>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="tab-add" type="button">ADD CREDENTIAL</button>
+    <button class="tab-btn" data-tab="tab-vault" type="button">SAVED VAULT</button>
+    <button class="tab-btn" data-tab="tab-notes" type="button">TO-DO NOTES</button>
+  </nav>
+
+  <section id="tab-add" class="tab-panel">
+    <form id="entry-form" autocomplete="off">
+      <div class="fields">
+        <div class="field"><label for="property">LOCATION</label><input id="property" name="property" required maxlength="200"></div>
+        <div class="field"><label for="ip">IP</label><input id="ip" name="ip" maxlength="100" placeholder="Optional"></div>
+        <div class="field"><label for="location">USER</label><input id="location" name="location" required maxlength="200"></div>
+        <div class="field"><label for="type">TYPE</label><input id="type" name="type" maxlength="100" placeholder="Optional"></div>
+        <div class="field"><label for="user">USERNAME</label><input id="user" name="user" required maxlength="300"></div>
+        <div class="field">
+          <label for="password">PASSWORD</label>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" required maxlength="2000" autocomplete="new-password">
+            <button class="secondary" type="button" id="toggle-password">SHOW</button>
+            <button class="secondary" type="button" id="gen-password">GENERATE</button>
+          </div>
+        </div>
+      </div>
+      <button class="submit" id="submit" type="submit">SAVE CREDENTIAL</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section id="tab-vault" class="tab-panel hidden">
+    <form id="view-form" autocomplete="off" style="max-width:420px">
+      <div class="field">
+        <label for="view-code">VAULT PASSCODE</label>
+        <input id="view-code" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter view passcode" required>
+      </div>
+      <button class="submit" id="view-submit" type="submit">UNLOCK VAULT</button>
+    </form>
+    <p class="status" id="view-status" role="status" aria-live="polite"></p>
+
+    <div id="vault-controls" class="hidden">
+      <div class="vault-toolbar">
+        <div class="field">
+          <label for="saved-search">SEARCH SAVED ENTRIES</label>
+          <input id="saved-search" type="search" placeholder="Search location, IP, user, type, or username" autocomplete="off">
+        </div>
+        <button class="secondary" id="refresh-vault" type="button">REFRESH</button>
+        <button class="secondary" id="export-csv" type="button">EXPORT CSV</button>
+      </div>
+      <div class="chips" id="filter-chips"></div>
+      <div id="saved-results" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <section id="tab-notes" class="tab-panel hidden">
+    <form id="note-form" autocomplete="off">
+      <div class="field">
+        <label for="note-text">NEW TO-DO NOTE</label>
+        <textarea id="note-text" rows="3" maxlength="2000" placeholder="Write a note or task…" required></textarea>
+      </div>
+      <button class="submit" style="max-width:220px" type="submit">ADD NOTE</button>
+      <p class="status" id="note-status" role="status" aria-live="polite"></p>
+    </form>
+    <ul class="notes-list" id="notes-list"></ul>
+  </section>
+</main>
+
+<dialog id="edit-dialog">
+  <h2>Edit Saved Entry</h2>
+  <form id="edit-form" autocomplete="off">
+    <div class="fields">
+      <div class="field"><label for="edit-property">LOCATION</label><input id="edit-property" name="property" required maxlength="200"></div>
+      <div class="field"><label for="edit-ip">IP</label><input id="edit-ip" name="ip" maxlength="100" placeholder="Optional"></div>
+      <div class="field"><label for="edit-location">USER</label><input id="edit-location" name="location" required maxlength="200"></div>
+      <div class="field"><label for="edit-type">TYPE</label><input id="edit-type" name="type" maxlength="100" placeholder="Optional"></div>
+      <div class="field"><label for="edit-user">USERNAME</label><input id="edit-user" name="user" required maxlength="300"></div>
+      <div class="field">
+        <label for="edit-password">PASSWORD</label>
+        <div class="password-wrap">
+          <input id="edit-password" name="password" type="password" required maxlength="2000">
+          <button class="secondary" type="button" id="edit-gen-password">GEN</button>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button class="submit" type="submit">SAVE CHANGES</button>
+      <button class="plain-button" id="cancel-edit" type="button">CANCEL</button>
+    </div>
+    <p class="status" id="edit-status" role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzpeDAEtK9QD4PE-x4_5ahq2cZIzILfxEmPNKsEhGxP-VyAtth5UBQW9Ly3Dod-2AtteQ/exec";
+const IDLE_LIMIT_MS = 5 * 60 * 1000;
+const ENC_PREFIX = "ENC::";
+
+let sessionPageCode = "";
+let sessionViewCode = "";
+let passwordRows = [];
+let noteRows = [];
+let passwordViewUnlocked = false;
+let editingRow = null;
+let activeChipFilter = { kind: "all", value: "" };
+let idleDeadline = 0;
+let idleInterval = null;
+let toastTimer = null;
+
+// --- Theme ---
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("pm_theme", theme);
+  document.getElementById("theme-toggle").textContent = theme === "dark" ? "LIGHT MODE" : "DARK MODE";
+}
+applyTheme(localStorage.getItem("pm_theme") || "light");
+document.getElementById("theme-toggle").addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+
+// --- Toast & Clipboard ---
+function showToast(message) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+async function copyText(text, isPassword = false) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(isPassword ? "Password copied (clears in 30s)" : "Copied to clipboard");
+    if (isPassword) {
+      setTimeout(() => navigator.clipboard.writeText("").catch(() => {}), 30000);
+    }
+  } catch {
+    showToast("Could not copy to clipboard");
+  }
+}
+
+// --- Password Generator ---
+function generateStrongPassword(length = 16) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-+=";
+  const arr = new Uint32Array(length);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, n => chars[n % chars.length]).join("");
+}
+
+// --- AES-GCM Encryption (graceful fallback if Web Crypto unavailable) ---
+async function deriveKey(passcode) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(passcode), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: enc.encode("PM_SALT_V1_GOA"), iterations: 100000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptPassword(plain) {
+  if (!window.crypto || !crypto.subtle || !sessionPageCode) return plain;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(sessionPageCode);
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plain));
+  const combined = new Uint8Array(iv.length + cipher.byteLength);
+  combined.set(iv);
+  combined.set(new Uint8Array(cipher), iv.length);
+  return ENC_PREFIX + btoa(String.fromCharCode(...combined));
+}
+
+async function decryptPassword(stored) {
+  if (!stored || !String(stored).startsWith(ENC_PREFIX)) return stored || "";
+  if (!window.crypto || !crypto.subtle || !sessionPageCode) return stored;
+  try {
+    const raw = Uint8Array.from(atob(stored.slice(ENC_PREFIX.length)), c => c.charCodeAt(0));
+    const iv = raw.slice(0, 12);
+    const data = raw.slice(12);
+    const key = await deriveKey(sessionPageCode);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+    return new TextDecoder().decode(plain);
+  } catch {
+    return "[Unable to decrypt]";
+  }
+}
+
+// --- Auto-lock on Inactivity ---
+function resetIdleTimer() {
+  if (!sessionPageCode) return;
+  idleDeadline = Date.now() + IDLE_LIMIT_MS;
+}
+
+function startIdleWatcher() {
+  resetIdleTimer();
+  clearInterval(idleInterval);
+  idleInterval = setInterval(() => {
+    const remaining = Math.max(0, idleDeadline - Date.now());
+    const mins = Math.floor(remaining / 60000);
+    const secs = String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0");
+    document.getElementById("idle-timer").textContent = `Auto-lock: ${mins}:${secs}`;
+    if (remaining <= 0) {
+      logoutUser("Session locked due to inactivity.");
+    }
+  }, 1000);
+}
+
+["mousemove", "keydown", "click", "touchstart"].forEach(evt =>
+  window.addEventListener(evt, resetIdleTimer, { passive: true })
+);
+
+// --- JSONP API ---
+function jsonp(params) {
+  return new Promise((resolve, reject) => {
+    const callbackName = "sheetCallback_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    const script = document.createElement("script");
+    const query = new URLSearchParams({ ...params, callback: callbackName });
+    const timeout = setTimeout(() => finish(new Error("Google Sheet did not respond.")), 20000);
+    function finish(error, data) {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+      if (error) reject(error); else resolve(data);
+    }
+    window[callbackName] = data => finish(null, data);
+    script.onerror = () => finish(new Error("Could not connect to Google Sheet."));
+    script.src = APP_SCRIPT_URL + "?" + query.toString();
+    document.body.appendChild(script);
+  });
+}
+
+async function postToSheet(values) {
+  const result = await jsonp({ ...values, code: sessionPageCode });
+  if (!result || !result.ok) throw new Error(result && result.error ? result.error : "Failed to save to Google Sheet.");
+  return result;
+}
+
+async function getPasswordRows() {
+  const result = await jsonp({ action: "listPasswords", code: sessionViewCode });
+  if (!result || !result.ok) throw new Error(result && result.error ? result.error : "Could not read password entries.");
+  const rows = result.rows || [];
+  return Promise.all(rows.map(async row => ({
+    ...row,
+    password: await decryptPassword(row.password)
+  })));
+}
+
+async function getNoteRows() {
+  const result = await jsonp({ action: "listNotes", code: sessionPageCode });
+  if (!result || !result.ok) throw new Error(result && result.error ? result.error : "Could not read to-do notes.");
+  return result.rows || [];
+}
+
+// --- Tabs ---
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.remove("hidden");
+  });
+});
+
+// --- Login / Logout ---
+document.getElementById("login-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const code = document.getElementById("login-code").value;
+  const status = document.getElementById("login-status");
+  const btn = document.getElementById("login-submit");
+  btn.disabled = true;
+  status.textContent = "Verifying…";
+  status.className = "status";
+  try {
+    const res = await jsonp({ action: "verifyLogin", code });
+    if (!res || !res.ok) throw new Error(res && res.error ? res.error : "Incorrect passcode.");
+    sessionPageCode = code;
+    document.getElementById("login-code").value = "";
+    status.textContent = "";
+    document.getElementById("login-card").classList.add("hidden");
+    document.getElementById("register").classList.remove("hidden");
+    startIdleWatcher();
+    noteRows = await getNoteRows();
+    renderNotes();
+  } catch (error) {
+    status.textContent = error.message;
+    status.className = "status error";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function logoutUser(message = "") {
+  clearInterval(idleInterval);
+  sessionPageCode = "";
+  sessionViewCode = "";
+  passwordRows = [];
+  noteRows = [];
+  passwordViewUnlocked = false;
+  activeChipFilter = { kind: "all", value: "" };
+  document.getElementById("register").classList.add("hidden");
+  document.getElementById("login-card").classList.remove("hidden");
+  document.getElementById("login-code").value = "";
+  const loginStatus = document.getElementById("login-status");
+  loginStatus.textContent = message;
+  loginStatus.className = message ? "status error" : "status";
+  document.getElementById("entry-form").reset();
+  document.getElementById("status").textContent = "";
+  document.getElementById("view-form").classList.remove("hidden");
+  document.getElementById("view-form").reset();
+  document.getElementById("view-status").textContent = "";
+  document.getElementById("vault-controls").classList.add("hidden");
+  document.getElementById("saved-search").value = "";
+  document.getElementById("saved-results").replaceChildren();
+  document.getElementById("notes-list").replaceChildren();
+}
+document.getElementById("logout").addEventListener("click", () => logoutUser(""));
+
+// --- Add Credential ---
+document.getElementById("toggle-password").addEventListener("click", event => {
+  const field = document.getElementById("password");
+  const show = field.type === "password";
+  field.type = show ? "text" : "password";
+  event.currentTarget.textContent = show ? "HIDE" : "SHOW";
+});
+
+document.getElementById("gen-password").addEventListener("click", () => {
+  const field = document.getElementById("password");
+  field.value = generateStrongPassword(16);
+  field.type = "text";
+  document.getElementById("toggle-password").textContent = "HIDE";
+  showToast("Strong password generated");
+});
+
+document.getElementById("edit-gen-password").addEventListener("click", () => {
+  const field = document.getElementById("edit-password");
+  field.value = generateStrongPassword(16);
+  field.type = "text";
+  showToast("Strong password generated");
+});
+
+const form = document.getElementById("entry-form");
+const status = document.getElementById("status");
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(form).entries());
+
+  if (passwordViewUnlocked) {
+    const duplicate = passwordRows.some(r =>
+      r.location.toLowerCase() === values.property.trim().toLowerCase() &&
+      (r.ip || "").trim().toLowerCase() === (values.ip || "").trim().toLowerCase() &&
+      r.username.toLowerCase() === values.user.trim().toLowerCase()
+    );
+    if (duplicate && !window.confirm("An entry with this Location, IP, and Username already exists. Save anyway?")) {
+      return;
+    }
+  }
+
+  const submit = document.getElementById("submit");
+  submit.disabled = true;
+  status.textContent = "Encrypting & saving to Google Sheet…";
+  status.className = "status";
+  try {
+    const encryptedPass = await encryptPassword(values.password);
+    await postToSheet({
+      action: "savePassword",
+      location: values.property.trim(),
+      ip: (values.ip || "").trim(),
+      user: values.location.trim(),
+      type: (values.type || "").trim(),
+      username: values.user.trim(),
+      password: encryptedPass
+    });
+    if (passwordViewUnlocked) {
+      passwordRows = await getPasswordRows();
+      renderFilterChips();
+      renderSavedEntries();
+    }
+    status.textContent = "Saved securely to Google Sheet.";
+    status.className = "status ok";
+    form.reset();
+    document.getElementById("password").type = "password";
+    document.getElementById("toggle-password").textContent = "SHOW";
+  } catch (error) {
+    status.textContent = error.message || "Could not save to Google Sheet.";
+    status.className = "status error";
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+// --- Vault ---
+document.getElementById("view-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const msg = document.getElementById("view-status");
+  const button = document.getElementById("view-submit");
+  sessionViewCode = document.getElementById("view-code").value;
+  button.disabled = true;
+  msg.textContent = "Unlocking & decrypting vault…";
+  msg.className = "status";
+  try {
+    passwordRows = await getPasswordRows();
+    passwordViewUnlocked = true;
+    document.getElementById("view-form").classList.add("hidden");
+    document.getElementById("vault-controls").classList.remove("hidden");
+    document.getElementById("view-code").value = "";
+    renderFilterChips();
+    renderSavedEntries();
+    msg.textContent = passwordRows.length ? `${passwordRows.length} saved entries.` : "No saved entries yet.";
+    msg.className = "status ok";
+  } catch (error) {
+    sessionViewCode = "";
+    msg.textContent = error.message || "Incorrect view passcode.";
+    msg.className = "status error";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("refresh-vault").addEventListener("click", async () => {
+  try {
+    passwordRows = await getPasswordRows();
+    renderFilterChips();
+    renderSavedEntries();
+    showToast("Vault refreshed");
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+document.getElementById("export-csv").addEventListener("click", () => {
+  if (!passwordRows.length) return showToast("No entries to export");
+  const headers = ["LOCATION", "IP", "USER", "TYPE", "USERNAME", "PASSWORD", "UPDATED"];
+  const esc = v => `"${String(v || "").replace(/"/g, '""')}"`;
+  const lines = [headers.join(",")].concat(
+    passwordRows.map(r => [r.location, r.ip, r.user, r.type, r.username, r.password, r.updated].map(esc).join(","))
+  );
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `password-vault-backup.csv`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  showToast("CSV backup downloaded");
+});
+
+function renderFilterChips() {
+  const wrap = document.getElementById("filter-chips");
+  wrap.replaceChildren();
+  const locations = [...new Set(passwordRows.map(r => r.location).filter(Boolean))].sort();
+  const types = [...new Set(passwordRows.map(r => r.type).filter(Boolean))].sort();
+
+  const addChip = (label, kind, value) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (activeChipFilter.kind === kind && activeChipFilter.value === value ? " active" : "");
+    btn.textContent = label;
+    btn.addEventListener("click", () => {
+      activeChipFilter = { kind, value };
+      renderFilterChips();
+      renderSavedEntries();
+    });
+    wrap.appendChild(btn);
+  };
+
+  addChip("ALL", "all", "");
+  locations.forEach(loc => addChip(loc, "location", loc));
+  types.forEach(t => addChip(`Type: ${t}`, "type", t));
+}
+
+function renderSavedEntries() {
+  const query = document.getElementById("saved-search").value.trim().toLocaleLowerCase();
+  const rows = passwordRows.slice()
+    .sort((a, b) => String(a.location || "").localeCompare(String(b.location || ""), undefined, { sensitivity: "base", numeric: true }))
+    .filter(row => {
+      if (activeChipFilter.kind === "location" && row.location !== activeChipFilter.value) return false;
+      if (activeChipFilter.kind === "type" && row.type !== activeChipFilter.value) return false;
+      if (!query) return true;
+      return [row.location, row.ip, row.user, row.type, row.username, row.updated].some(v => String(v || "").toLocaleLowerCase().includes(query));
+    });
+
+  const results = document.getElementById("saved-results");
+  results.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No matching entries.";
+    empty.style.padding = "16px";
+    results.appendChild(empty);
+    return;
+  }
+
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  ["LOCATION", "IP", "USER", "TYPE", "USERNAME", "PASSWORD", "UPDATED", "ACTION"].forEach(label => {
+    const th = document.createElement("th");
+    th.textContent = label;
+    head.appendChild(th);
+  });
+
+  const body = table.createTBody();
+  rows.forEach(rowData => {
+    const row = body.insertRow();
+    row.insertCell().textContent = rowData.location || "";
+
+    // IP + Copy
+    const ipCell = row.insertCell();
+    if (rowData.ip) {
+      const wrap = document.createElement("div");
+      wrap.className = "cell-inline mono";
+      wrap.append(document.createTextNode(rowData.ip));
+      const cp = document.createElement("button");
+      cp.type = "button"; cp.className = "plain-button"; cp.textContent = "COPY";
+      cp.addEventListener("click", () => copyText(rowData.ip));
+      wrap.append(cp);
+      ipCell.append(wrap);
+    }
+
+    row.insertCell().textContent = rowData.user || "";
+    row.insertCell().textContent = rowData.type || "";
+
+    // Username + Copy
+    const userCell = row.insertCell();
+    const userWrap = document.createElement("div");
+    userWrap.className = "cell-inline";
+    userWrap.append(document.createTextNode(rowData.username || ""));
+    if (rowData.username) {
+      const cp = document.createElement("button");
+      cp.type = "button"; cp.className = "plain-button"; cp.textContent = "COPY";
+      cp.addEventListener("click", () => copyText(rowData.username));
+      userWrap.append(cp);
+    }
+    userCell.append(userWrap);
+
+    // Password + Show/Hide + Copy
+    const passCell = row.insertCell();
+    const passWrap = document.createElement("div");
+    passWrap.className = "cell-inline mono";
+    const passText = document.createElement("span");
+    passText.textContent = "••••••••";
+    const showBtn = document.createElement("button");
+    showBtn.type = "button"; showBtn.className = "plain-button"; showBtn.textContent = "SHOW";
+    showBtn.addEventListener("click", () => {
+      const revealed = passCell.dataset.revealed === "true";
+      passCell.dataset.revealed = String(!revealed);
+      passText.textContent = revealed ? "••••••••" : (rowData.password || "");
+      showBtn.textContent = revealed ? "SHOW" : "HIDE";
+    });
+    const copyPassBtn = document.createElement("button");
+    copyPassBtn.type = "button"; copyPassBtn.className = "plain-button"; copyPassBtn.textContent = "COPY";
+    copyPassBtn.addEventListener("click", () => copyText(rowData.password || "", true));
+    passWrap.append(passText, showBtn, copyPassBtn);
+    passCell.append(passWrap);
+
+    row.insertCell().textContent = rowData.updated || "—";
+
+    const actionCell = row.insertCell();
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    const edit = document.createElement("button");
+    edit.type = "button"; edit.className = "plain-button"; edit.textContent = "EDIT";
+    edit.addEventListener("click", () => openEdit(rowData));
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "delete-entry"; remove.textContent = "DELETE";
+    remove.addEventListener("click", async () => {
+      if (!window.confirm("Delete this saved entry from Google Sheet?")) return;
+      try {
+        await postToSheet({ action: "deletePassword", rowNumber: String(rowData.rowNumber) });
+        passwordRows = await getPasswordRows();
+        renderFilterChips();
+        renderSavedEntries();
+        showToast("Entry deleted");
+      } catch (error) {
+        showToast(error.message || "Could not delete entry");
+      }
+    });
+    actions.append(edit, remove);
+    actionCell.append(actions);
+  });
+  results.appendChild(table);
+}
+document.getElementById("saved-search").addEventListener("input", renderSavedEntries);
+
+// --- Edit Dialog ---
+function openEdit(row) {
+  editingRow = row.rowNumber;
+  document.getElementById("edit-property").value = row.location || "";
+  document.getElementById("edit-ip").value = row.ip || "";
+  document.getElementById("edit-location").value = row.user || "";
+  document.getElementById("edit-type").value = row.type || "";
+  document.getElementById("edit-user").value = row.username || "";
+  const pw = document.getElementById("edit-password");
+  pw.value = row.password || "";
+  pw.type = "password";
+  document.getElementById("edit-status").textContent = "";
+  document.getElementById("edit-dialog").showModal();
+}
+document.getElementById("cancel-edit").addEventListener("click", () => document.getElementById("edit-dialog").close());
+
+document.getElementById("edit-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const editStatus = document.getElementById("edit-status");
+  editStatus.textContent = "Saving…";
+  editStatus.className = "status";
+  try {
+    const encryptedPass = await encryptPassword(values.password);
+    await postToSheet({
+      action: "updatePassword",
+      rowNumber: String(editingRow),
+      location: values.property.trim(),
+      ip: (values.ip || "").trim(),
+      user: values.location.trim(),
+      type: (values.type || "").trim(),
+      username: values.user.trim(),
+      password: encryptedPass
+    });
+    passwordRows = await getPasswordRows();
+    document.getElementById("edit-dialog").close();
+    renderFilterChips();
+    renderSavedEntries();
+    showToast("Entry updated");
+  } catch (error) {
+    editStatus.textContent = error.message || "Could not update entry.";
+    editStatus.className = "status error";
+  }
+});
+
+// --- To-Do Notes ---
+document.getElementById("note-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const field = document.getElementById("note-text");
+  const msg = document.getElementById("note-status");
+  try {
+    await postToSheet({ action: "saveNote", text: field.value.trim() });
+    noteRows = await getNoteRows();
+    field.value = "";
+    msg.textContent = "Note saved.";
+    msg.className = "status ok";
+    renderNotes();
+  } catch (error) {
+    msg.textContent = error.message || "Could not save note.";
+    msg.className = "status error";
+  }
+});
+
+function renderNotes() {
+  const list = document.getElementById("notes-list");
+  list.replaceChildren();
+  if (!noteRows.length) {
+    const empty = document.createElement("li");
+    empty.style.color = "var(--muted)";
+    empty.textContent = "No to-do notes yet.";
+    list.appendChild(empty);
+    return;
+  }
+  noteRows.forEach((note, index) => {
+    const item = document.createElement("li");
+    item.className = "note-row" + (note.done ? " is-done" : "");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = Boolean(note.done);
+    checkbox.addEventListener("change", async () => {
+      const previous = Boolean(noteRows[index].done);
+      noteRows[index].done = checkbox.checked;
+      renderNotes();
+      try {
+        await postToSheet({ action: "updateNote", rowNumber: note.rowNumber, done: String(checkbox.checked) });
+        noteRows = await getNoteRows();
+        renderNotes();
+      } catch (error) {
+        noteRows[index].done = previous;
+        renderNotes();
+        showToast(error.message);
+      }
+    });
+    const text = document.createElement("span");
+    text.className = "note-text";
+    text.textContent = note.text || "";
+    const date = document.createElement("span");
+    date.className = "note-date";
+    date.textContent = note.createdAt || "";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "delete-entry";
+    remove.textContent = "DELETE";
+    remove.addEventListener("click", async () => {
+      if (!window.confirm("Delete this to-do note?")) return;
+      try {
+        await postToSheet({ action: "deleteNote", rowNumber: note.rowNumber });
+        noteRows = await getNoteRows();
+        renderNotes();
+        showToast("Note deleted");
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+    item.append(checkbox, text, date, remove);
+    list.appendChild(item);
+  });
+}
+</script>
+</body>
+</html>
