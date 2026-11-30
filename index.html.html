@@ -33,22 +33,14 @@ dialog{padding:34px}
  .field.full{grid-column:auto}
  .main-header{margin-bottom:24px}
 }
+</style><style>
+.notes-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}.notes-heading h2{margin:0;font-size:20px;letter-spacing:-.02em}.notes-caption{color:var(--muted);font-size:12px}textarea{width:100%;min-height:96px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;resize:vertical}textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px #256b631c}.notes-section .secondary{margin-top:12px}.notes-list{display:grid;gap:9px;list-style:none;margin:16px 0 0;padding:0}.note-row{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#fff}.note-row input[type=checkbox]{width:19px;height:19px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent)}.note-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.note-row.is-done .note-text{color:var(--muted);text-decoration:line-through}.note-delete{border:0;background:transparent;color:var(--danger);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:4px 6px}.note-delete:hover{text-decoration:underline}
 </style></head>
 <body>
 <section class="login-card" id="login-card">
 <form id="login-form" autocomplete="off"><div class="field"><input id="login-code" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter passcode" aria-label="Access passcode" required></div><button class="submit" type="submit">UNLOCK</button><p class="status" id="login-status" role="status" aria-live="polite"></p></form>
 </section>
-<section class="master-card hidden" id="master-card">
-<h2 id="master-heading">MASTER PASSWORD</h2>
-<p id="master-instructions">Enter your master password to unlock your encrypted entries.</p>
-<form id="master-form" autocomplete="off">
-<div class="field"><input id="master-password" type="password" autocomplete="new-password" placeholder="Master password" aria-label="Master password" required></div>
-<div class="field hidden" id="confirm-wrap" style="margin-top:14px"><input id="master-confirm" type="password" autocomplete="new-password" placeholder="Confirm master password" aria-label="Confirm master password"></div>
-<p class="small-help" id="master-help">Your master password encrypts the saved entries. If you forget it, they cannot be recovered.</p>
-<button class="submit" id="master-submit" type="submit">UNLOCK VAULT</button>
-<p class="status" id="master-status" role="status" aria-live="polite"></p>
-</form>
-</section>
+
 <main id="register" class="hidden">
 <div class="main-header"><h1>PASSWORD MANAGER</h1><button class="logout" id="logout" type="button" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <form id="entry-form" autocomplete="off"><div class="fields">
@@ -59,7 +51,11 @@ dialog{padding:34px}
 <div class="field"><label for="user">USERNAME</label><input id="user" name="user" required maxlength="300" autocomplete="off"></div>
 <div class="field full"><label for="password">PASSWORD</label><div class="password-wrap"><input id="password" name="password" type="password" required maxlength="2000" autocomplete="new-password"><button class="toggle" type="button" id="toggle-password" aria-label="Show password">Show</button></div></div>
 </div><button class="submit" id="submit" type="submit">SAVE</button><p class="status" id="status" role="status" aria-live="polite"></p></form>
-<button class="secondary" id="show-view" type="button">VIEW SAVED CREDENTIALS</button>
+<section class="section notes-section" id="notes-section">
+<div class="notes-heading"><h2>TO-DO NOTES</h2><span class="notes-caption">Saved separately</span></div>
+<form id="note-form" autocomplete="off"><div class="field"><textarea id="note-text" rows="3" maxlength="2000" placeholder="Write a note or task…" aria-label="To-do note" required></textarea></div><button class="secondary" type="submit">ADD NOTE</button><p class="status" id="note-status" role="status" aria-live="polite"></p></form>
+<ul class="notes-list" id="notes-list"></ul>
+</section><button class="secondary" id="show-view" type="button">VIEW SAVED CREDENTIALS</button>
 <section class="section hidden" id="view-section"><form id="view-form" autocomplete="off"><div class="field"><input id="view-code" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter view passcode" aria-label="View passcode" required></div><button class="submit" id="view-submit" type="submit">VIEW SAVED</button></form><p class="status" id="view-status" role="status" aria-live="polite"></p><div class="field search-field hidden" id="search-wrap"><label for="saved-search">SEARCH SAVED ENTRIES</label><input id="saved-search" type="search" placeholder="Search by location, IP, user, type, or username" autocomplete="off"></div><div id="saved-results" class="table-wrap"></div></section>
 </main>
 <dialog id="edit-dialog"><h2>Edit saved entry</h2><form id="edit-form" autocomplete="off"><div class="fields">
@@ -71,60 +67,50 @@ dialog{padding:34px}
 <div class="field full"><label for="edit-password">PASSWORD</label><input id="edit-password" name="password" type="password" required maxlength="2000"></div>
 </div><div class="dialog-actions"><button class="submit" type="submit">SAVE CHANGES</button><button class="plain-button" id="cancel-edit" type="button">CANCEL</button></div><p class="status" id="edit-status" role="status" aria-live="polite"></p></form></dialog>
 <script>
+const APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEw7ZrB-b8sMBPuUqOs6HV4ZFPZzNHTnuZRbDIK3LK2WzRFRCTqnJkopt1csaJScD2CA/exec";
 const PAGE_PASSCODE = "02021996";
 const VIEW_PASSCODE = "199622";
-const VAULT_KEY = "property-password-vault-encrypted-v1";
-const LEGACY_KEY = "property-password-register-v1";
-const PBKDF2_ITERATIONS = 310000;
-const encoder = new TextEncoder();
-let vaultKey = null;
-let vaultEntries = [];
-let creatingVault = false;
-let editingIndex = -1;
-function base64(bytes) {
-  let binary = "";
-  bytes.forEach(byte => binary += String.fromCharCode(byte));
-  return btoa(binary);
+let passwordRows = [];
+let noteRows = [];
+let passwordViewUnlocked = false;
+let editingRow = null;
+
+function jsonp(params) {
+  return new Promise((resolve, reject) => {
+    if (APP_SCRIPT_URL.startsWith("PASTE_")) return reject(new Error("Add the Apps Script URL."));
+    const callbackName = "sheetCallback_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    const script = document.createElement("script");
+    const query = new URLSearchParams({ ...params, callback: callbackName });
+    const timeout = setTimeout(() => finish(new Error("Google Sheet did not respond.")), 20000);
+    function finish(error, data) {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+      if (error) reject(error); else resolve(data);
+    }
+    window[callbackName] = data => finish(null, data);
+    script.onerror = () => finish(new Error("Could not connect to the Google Sheet. Check the Apps Script deployment URL and access settings."));
+    script.src = APP_SCRIPT_URL + "?" + query.toString();
+    document.body.appendChild(script);
+  });
 }
-function fromBase64(value) {
-  return Uint8Array.from(atob(value), char => char.charCodeAt(0));
+async function postToSheet(values) {
+  if (APP_SCRIPT_URL.startsWith("PASTE_")) throw new Error("Add the Apps Script URL.");
+  const body = new URLSearchParams({ ...values, code: PAGE_PASSCODE });
+  await fetch(APP_SCRIPT_URL, { method: "POST", mode: "no-cors", body });
 }
-async function deriveKey(password, salt) {
-  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+async function getPasswordRows() {
+  const result = await jsonp({ action: "listPasswords", code: VIEW_PASSCODE });
+  if (!result || !result.ok) throw new Error(result && result.error ? result.error : "Could not read password entries.");
+  return result.rows || [];
 }
-async function encryptVault(entries, key, salt) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(JSON.stringify(entries)));
-  return JSON.stringify({ version: 1, iterations: PBKDF2_ITERATIONS, salt: base64(salt), iv: base64(iv), data: base64(new Uint8Array(encrypted)) });
+async function getNoteRows() {
+  const result = await jsonp({ action: "listNotes", code: PAGE_PASSCODE });
+  if (!result || !result.ok) throw new Error(result && result.error ? result.error : "Could not read to-do notes.");
+  return result.rows || [];
 }
-async function decryptVault(record, password) {
-  const key = await deriveKey(password, fromBase64(record.salt));
-  const bytes = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(record.iv) }, key, fromBase64(record.data));
-  const entries = JSON.parse(new TextDecoder().decode(bytes));
-  if (!Array.isArray(entries)) throw new Error("Vault data is invalid.");
-  return { key, entries };
-}
-async function persistVault() {
-  const current = JSON.parse(localStorage.getItem(VAULT_KEY));
-  const salt = fromBase64(current.salt);
-  const encryptedRecord = await encryptVault(vaultEntries, vaultKey, salt);
-  localStorage.setItem(VAULT_KEY, encryptedRecord);
-}
-function showMain() {
-  document.getElementById("master-card").classList.add("hidden");
-  document.getElementById("register").classList.remove("hidden");
-  document.getElementById("entry-form").reset();
-}
-function setMasterMode(isCreate) {
-  creatingVault = isCreate;
-  document.getElementById("master-heading").textContent = isCreate ? "CREATE MASTER PASSWORD" : "MASTER PASSWORD";
-  document.getElementById("master-instructions").textContent = isCreate ? "Create a master password to encrypt and unlock your saved entries." : "Enter your master password to unlock your encrypted entries.";
-  document.getElementById("confirm-wrap").classList.toggle("hidden", !isCreate);
-  document.getElementById("master-confirm").required = isCreate;
-  document.getElementById("master-submit").textContent = isCreate ? "CREATE VAULT" : "UNLOCK VAULT";
-}
-document.getElementById("login-form").addEventListener("submit", event => {
+
+document.getElementById("login-form").addEventListener("submit", async event => {
   event.preventDefault();
   const status = document.getElementById("login-status");
   if (document.getElementById("login-code").value !== PAGE_PASSCODE) {
@@ -132,73 +118,39 @@ document.getElementById("login-form").addEventListener("submit", event => {
     status.className = "status error";
     return;
   }
+  status.textContent = "";
   document.getElementById("login-card").classList.add("hidden");
-  document.getElementById("master-card").classList.remove("hidden");
-  document.getElementById("master-status").textContent = "";
-  document.getElementById("master-form").reset();
-  setMasterMode(!localStorage.getItem(VAULT_KEY));
-});
-document.getElementById("master-form").addEventListener("submit", async event => {
-  event.preventDefault();
-  const msg = document.getElementById("master-status");
-  const password = document.getElementById("master-password").value;
-  if (!window.crypto || !crypto.subtle) {
-    msg.textContent = "Encryption is unavailable in this browser. Open the secure HTTPS Vercel site.";
-    msg.className = "status error";
-    return;
-  }
-  msg.textContent = creatingVault ? "Encrypting entries…" : "Unlocking vault…";
-  msg.className = "status";
+  document.getElementById("login-code").value = "";
+  document.getElementById("register").classList.remove("hidden");
   try {
-    if (creatingVault) {
-      if (password.length < 8) throw new Error("Use a master password with at least 8 characters.");
-      if (password !== document.getElementById("master-confirm").value) throw new Error("The master passwords do not match.");
-      let legacy = [];
-      const legacyData = localStorage.getItem(LEGACY_KEY);
-      if (legacyData) {
-        try { const parsed = JSON.parse(legacyData); if (Array.isArray(parsed)) legacy = parsed; } catch (error) {}
-      }
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      vaultKey = await deriveKey(password, salt);
-      vaultEntries = legacy;
-      const record = await encryptVault(vaultEntries, vaultKey, salt);
-      localStorage.setItem(VAULT_KEY, record);
-      localStorage.removeItem(LEGACY_KEY);
-    } else {
-      const record = JSON.parse(localStorage.getItem(VAULT_KEY));
-      if (!record || record.version !== 1) throw new Error("Encrypted vault data is missing or invalid.");
-      const unlocked = await decryptVault(record, password);
-      vaultKey = unlocked.key;
-      vaultEntries = unlocked.entries;
-    }
-    showMain();
+    noteRows = await getNoteRows();
+    renderNotes();
   } catch (error) {
-    vaultKey = null;
-    vaultEntries = [];
-    msg.textContent = creatingVault && error.message ? error.message : "Master password is incorrect, or the encrypted data cannot be read.";
-    msg.className = "status error";
+    document.getElementById("note-status").textContent = error.message;
+    document.getElementById("note-status").className = "status error";
   }
 });
+
 const form = document.getElementById("entry-form");
 const status = document.getElementById("status");
 document.getElementById("logout").addEventListener("click", () => {
-  vaultKey = null;
-  vaultEntries = [];
   document.getElementById("register").classList.add("hidden");
-  document.getElementById("master-card").classList.add("hidden");
   document.getElementById("login-card").classList.remove("hidden");
   document.getElementById("login-code").value = "";
   document.getElementById("login-status").textContent = "";
-  document.getElementById("master-form").reset();
-  document.getElementById("master-status").textContent = "";
   form.reset();
   status.textContent = "";
+  passwordRows = [];
+  noteRows = [];
+  passwordViewUnlocked = false;
   document.getElementById("view-section").classList.add("hidden");
+  document.getElementById("view-form").classList.remove("hidden");
   document.getElementById("view-form").reset();
   document.getElementById("view-status").textContent = "";
   document.getElementById("search-wrap").classList.add("hidden");
   document.getElementById("saved-search").value = "";
   document.getElementById("saved-results").replaceChildren();
+  document.getElementById("notes-list").replaceChildren();
 });
 document.getElementById("toggle-password").addEventListener("click", event => {
   const field = document.getElementById("password");
@@ -209,41 +161,157 @@ document.getElementById("toggle-password").addEventListener("click", event => {
 });
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  const entry = Object.fromEntries(new FormData(form).entries());
-  entry.savedAt = new Date().toISOString();
-  vaultEntries.push(entry);
+  const values = Object.fromEntries(new FormData(form).entries());
+  const record = {
+    action: "savePassword",
+    location: values.property,
+    ip: values.ip,
+    user: values.location,
+    type: values.type,
+    username: values.user,
+    password: values.password
+  };
+  const submit = document.getElementById("submit");
+  submit.disabled = true;
+  status.textContent = "Saving to Google Sheet…";
+  status.className = "status";
   try {
-    await persistVault();
-    status.textContent = "Saved encrypted on this device.";
+    await postToSheet(record);
+    const latest = await getPasswordRows();
+    const found = latest.some(row => row.location === record.location && row.user === record.user && row.username === record.username && row.password === record.password);
+    if (!found) throw new Error("The entry was not found in the Sheet after saving.");
+    passwordRows = latest;
+    status.textContent = "Saved to Google Sheet.";
     status.className = "status ok";
     form.reset();
     document.getElementById("password").type = "password";
     document.getElementById("toggle-password").textContent = "Show";
-    if (!document.getElementById("search-wrap").classList.contains("hidden")) renderSavedEntries();
+    if (passwordViewUnlocked) renderSavedEntries();
   } catch (error) {
-    vaultEntries.pop();
-    status.textContent = "Could not save. Browser storage may be unavailable or full.";
+    status.textContent = error.message || "Could not save to Google Sheet.";
     status.className = "status error";
+  } finally {
+    submit.disabled = false;
   }
 });
+
+document.getElementById("note-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const field = document.getElementById("note-text");
+  const msg = document.getElementById("note-status");
+  try {
+    await postToSheet({ action: "saveNote", text: field.value.trim() });
+    noteRows = await getNoteRows();
+    field.value = "";
+    msg.textContent = "Note saved to the To-Do Notes tab.";
+    msg.className = "status ok";
+    renderNotes();
+  } catch (error) {
+    msg.textContent = error.message || "Could not save the note to Google Sheet.";
+    msg.className = "status error";
+  }
+});
+function renderNotes() {
+  const list = document.getElementById("notes-list");
+  list.replaceChildren();
+  if (!noteRows.length) {
+    const empty = document.createElement("li");
+    empty.className = "notes-caption";
+    empty.textContent = "No to-do notes yet.";
+    list.appendChild(empty);
+    return;
+  }
+  noteRows.forEach((note, index) => {
+    const item = document.createElement("li");
+    item.className = "note-row" + (note.done ? " is-done" : "");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = Boolean(note.done);
+    checkbox.setAttribute("aria-label", "Mark note complete");
+    checkbox.addEventListener("change", async () => {
+      const previous = Boolean(noteRows[index].done);
+      noteRows[index].done = checkbox.checked;
+      renderNotes();
+      try {
+        await postToSheet({ action: "updateNote", rowNumber: note.rowNumber, done: String(checkbox.checked) });
+        noteRows = await getNoteRows();
+        renderNotes();
+      } catch (error) {
+        noteRows[index].done = previous;
+        renderNotes();
+        document.getElementById("note-status").textContent = error.message;
+        document.getElementById("note-status").className = "status error";
+      }
+    });
+    const text = document.createElement("span");
+    text.className = "note-text";
+    text.textContent = note.text || "";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "note-delete";
+    remove.textContent = "DELETE";
+    remove.setAttribute("aria-label", "Delete note");
+    remove.addEventListener("click", async () => {
+      if (!window.confirm("Delete this to-do note?")) return;
+      try {
+        await postToSheet({ action: "deleteNote", rowNumber: note.rowNumber });
+        noteRows = await getNoteRows();
+        renderNotes();
+      } catch (error) {
+        document.getElementById("note-status").textContent = error.message;
+        document.getElementById("note-status").className = "status error";
+      }
+    });
+    item.append(checkbox, text, remove);
+    list.appendChild(item);
+  });
+}
+
 document.getElementById("show-view").addEventListener("click", () => {
   document.getElementById("view-section").classList.remove("hidden");
   document.getElementById("view-code").focus();
 });
+document.getElementById("view-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const msg = document.getElementById("view-status");
+  if (document.getElementById("view-code").value !== VIEW_PASSCODE) {
+    msg.textContent = "Incorrect view passcode.";
+    msg.className = "status error";
+    return;
+  }
+  const button = document.getElementById("view-submit");
+  button.disabled = true;
+  msg.textContent = "Loading from Google Sheet…";
+  msg.className = "status";
+  try {
+    passwordRows = await getPasswordRows();
+    passwordViewUnlocked = true;
+    document.getElementById("search-wrap").classList.remove("hidden");
+    document.getElementById("view-form").classList.add("hidden");
+    renderSavedEntries();
+    msg.textContent = passwordRows.length ? passwordRows.length + " saved entries, sorted by location." : "No saved entries yet.";
+    msg.className = passwordRows.length ? "status ok" : "status";
+    document.getElementById("view-code").value = "";
+  } catch (error) {
+    msg.textContent = error.message || "Could not load password entries.";
+    msg.className = "status error";
+  } finally {
+    button.disabled = false;
+  }
+});
 function renderSavedEntries() {
   const query = document.getElementById("saved-search").value.trim().toLocaleLowerCase();
-  const entries = vaultEntries
-    .map((entry, index) => ({ entry, index }))
-    .sort((a, b) => String(a.entry.property || "").localeCompare(String(b.entry.property || ""), undefined, { sensitivity: "base", numeric: true }))
-    .filter(({ entry }) => !query || [entry.property, entry.ip, entry.location, entry.type, entry.user, entry.password].some(value => String(value || "").toLocaleLowerCase().includes(query)));
+  const rows = passwordRows.slice()
+    .sort((a, b) => String(a.location || "").localeCompare(String(b.location || ""), undefined, { sensitivity: "base", numeric: true }))
+    .filter(row => !query || [row.location, row.ip, row.user, row.type, row.username, row.password].some(value => String(value || "").toLocaleLowerCase().includes(query)));
   const results = document.getElementById("saved-results");
   results.replaceChildren();
-  if (!entries.length) {
+  if (!rows.length) {
     const empty = document.createElement("p");
-    empty.textContent = query ? "No entries match your search." : "No saved entries yet on this device.";
+    empty.textContent = query ? "No entries match your search." : "No saved entries yet.";
     empty.style.padding = "14px";
     results.appendChild(empty);
-    return 0;
+    return;
   }
   const table = document.createElement("table");
   const head = table.createTHead().insertRow();
@@ -253,106 +321,97 @@ function renderSavedEntries() {
     head.appendChild(th);
   });
   const body = table.createTBody();
-  entries.forEach(({ entry, index: storageIndex }) => {
+  rows.forEach(rowData => {
     const row = body.insertRow();
-    [entry.property, entry.ip, entry.location, entry.type, entry.user].forEach(value => {
+    [rowData.location, rowData.ip, rowData.user, rowData.type, rowData.username].forEach(value => {
       const cell = row.insertCell();
       cell.textContent = value || "";
     });
     const passwordCell = row.insertCell();
     passwordCell.className = "pass";
-    passwordCell.dataset.revealed = "false";
     const passwordText = document.createElement("span");
     passwordText.textContent = "••••••••";
-    const revealButton = document.createElement("button");
-    revealButton.type = "button";
-    revealButton.className = "plain-button";
-    revealButton.textContent = "SHOW";
-    revealButton.addEventListener("click", () => {
+    const show = document.createElement("button");
+    show.type = "button";
+    show.className = "plain-button";
+    show.textContent = "SHOW";
+    show.addEventListener("click", () => {
       const revealed = passwordCell.dataset.revealed === "true";
       passwordCell.dataset.revealed = String(!revealed);
-      passwordText.textContent = revealed ? "••••••••" : (entry.password || "");
-      revealButton.textContent = revealed ? "SHOW" : "HIDE";
+      passwordText.textContent = revealed ? "••••••••" : (rowData.password || "");
+      show.textContent = revealed ? "SHOW" : "HIDE";
     });
-    passwordCell.append(passwordText, document.createTextNode(" "), revealButton);
+    passwordCell.append(passwordText, document.createTextNode(" "), show);
     const actionCell = row.insertCell();
     const actions = document.createElement("div");
     actions.className = "row-actions";
-    const editButton = document.createElement("button");
-    editButton.type = "button";
-    editButton.className = "plain-button";
-    editButton.textContent = "EDIT";
-    editButton.addEventListener("click", () => openEdit(storageIndex));
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "delete-entry";
-    deleteButton.textContent = "DELETE";
-    deleteButton.addEventListener("click", async () => {
-      if (!window.confirm("Delete this saved entry? This cannot be undone.")) return;
-      const removed = vaultEntries.splice(storageIndex, 1)[0];
-      try { await persistVault(); renderSavedEntries(); document.getElementById("view-status").textContent = "Entry deleted."; }
-      catch (error) { vaultEntries.splice(storageIndex, 0, removed); document.getElementById("view-status").textContent = "Could not delete the entry."; renderSavedEntries(); }
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "plain-button";
+    edit.textContent = "EDIT";
+    edit.addEventListener("click", () => openEdit(rowData));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "delete-entry";
+    remove.textContent = "DELETE";
+    remove.addEventListener("click", async () => {
+      if (!window.confirm("Delete this saved entry from Google Sheet?")) return;
+      try {
+        await postToSheet({ action: "deletePassword", rowNumber: String(rowData.rowNumber) });
+        passwordRows = await getPasswordRows();
+        renderSavedEntries();
+        document.getElementById("view-status").textContent = "Entry deleted from Google Sheet.";
+        document.getElementById("view-status").className = "status ok";
+      } catch (error) {
+        document.getElementById("view-status").textContent = error.message || "Could not delete the entry.";
+        document.getElementById("view-status").className = "status error";
+      }
     });
-    actions.append(editButton, deleteButton);
+    actions.append(edit, remove);
     actionCell.appendChild(actions);
   });
   results.appendChild(table);
-  return entries.length;
 }
-document.getElementById("saved-search").addEventListener("input", () => {
-  const count = renderSavedEntries();
-  document.getElementById("view-status").textContent = count ? count + " matching entr" + (count === 1 ? "y" : "ies") + "." : "No matching entries.";
-});
-function openEdit(index) {
-  editingIndex = index;
-  const entry = vaultEntries[index];
-  document.getElementById("edit-property").value = entry.property || "";
-  document.getElementById("edit-ip").value = entry.ip || "";
-  document.getElementById("edit-location").value = entry.location || "";
-  document.getElementById("edit-type").value = entry.type || "";
-  document.getElementById("edit-user").value = entry.user || "";
-  document.getElementById("edit-password").value = entry.password || "";
+document.getElementById("saved-search").addEventListener("input", renderSavedEntries);
+function openEdit(row) {
+  editingRow = row.rowNumber;
+  document.getElementById("edit-property").value = row.location || "";
+  document.getElementById("edit-ip").value = row.ip || "";
+  document.getElementById("edit-location").value = row.user || "";
+  document.getElementById("edit-type").value = row.type || "";
+  document.getElementById("edit-user").value = row.username || "";
+  document.getElementById("edit-password").value = row.password || "";
   document.getElementById("edit-status").textContent = "";
   document.getElementById("edit-dialog").showModal();
 }
 document.getElementById("cancel-edit").addEventListener("click", () => document.getElementById("edit-dialog").close());
 document.getElementById("edit-form").addEventListener("submit", async event => {
   event.preventDefault();
-  const edited = Object.fromEntries(new FormData(event.currentTarget).entries());
-  edited.savedAt = vaultEntries[editingIndex].savedAt || new Date().toISOString();
-  const previous = vaultEntries[editingIndex];
-  vaultEntries[editingIndex] = edited;
+  const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const previousRow = passwordRows.find(row => row.rowNumber === editingRow) || {};
   try {
-    await persistVault();
+    await postToSheet({
+      action: "updatePassword",
+      rowNumber: String(editingRow),
+      location: values.property,
+      ip: values.ip,
+      user: values.location,
+      type: values.type,
+      username: values.user,
+      password: values.password
+    });
+    passwordRows = await getPasswordRows();
+    const updated = passwordRows.find(row => row.rowNumber === editingRow);
+    if (!updated || updated.password !== values.password) throw new Error("The updated entry was not confirmed in Google Sheet.");
     document.getElementById("edit-dialog").close();
     renderSavedEntries();
-    document.getElementById("view-status").textContent = "Entry updated and encrypted.";
+    document.getElementById("view-status").textContent = "Entry updated in Google Sheet.";
     document.getElementById("view-status").className = "status ok";
   } catch (error) {
-    vaultEntries[editingIndex] = previous;
-    document.getElementById("edit-status").textContent = "Could not save changes.";
+    document.getElementById("edit-status").textContent = error.message || "Could not update the entry.";
     document.getElementById("edit-status").className = "status error";
   }
-});
-document.getElementById("view-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const msg = document.getElementById("view-status");
-  if (document.getElementById("view-code").value !== VIEW_PASSCODE) {
-    msg.textContent = "Incorrect view passcode.";
-    msg.className = "status error";
-    return;
-  }
-  document.getElementById("search-wrap").classList.remove("hidden");
-  const count = renderSavedEntries();
-  msg.textContent = count ? count + " saved entr" + (count === 1 ? "y" : "ies") + ", sorted by location." : "No saved entries yet on this device.";
-  msg.className = count ? "status ok" : "status";
-  document.getElementById("view-code").value = "";
 });
 </script>
 </body>
 </html>
-
-
-
-
-
