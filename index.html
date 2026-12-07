@@ -28,6 +28,11 @@
   --danger-bg:#fef2f2;
   --danger-line:#fecaca;
   --success:#059669;
+  --success-bg:#ecfdf5;
+  --success-line:#a7f3d0;
+  --warn:#b45309;
+  --warn-bg:#fffbeb;
+  --warn-line:#fde68a;
   --shadow:0 20px 50px -12px rgba(15,23,42,.12),0 4px 12px -2px rgba(15,23,42,.05);
   --font-sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -52,6 +57,11 @@
   --danger-bg:rgba(239,68,68,.12);
   --danger-line:rgba(239,68,68,.32);
   --success:#34d399;
+  --success-bg:rgba(16,185,129,.12);
+  --success-line:rgba(16,185,129,.3);
+  --warn:#fbbf24;
+  --warn-bg:rgba(245,158,11,.12);
+  --warn-line:rgba(245,158,11,.3);
   --shadow:0 24px 60px -12px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);
 }
 
@@ -161,6 +171,7 @@ main::before,.login-card::before{
 }
 
 .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
+.note-form-grid{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px 20px;align-items:start}
 .field{display:flex;flex-direction:column;gap:7px;text-align:left}
 .field.span-2{grid-column:span 2}
 .field.full{grid-column:1/-1}
@@ -184,14 +195,14 @@ input,textarea{
   transition:border-color .15s,box-shadow .15s;
 }
 input{height:46px}
-textarea{min-height:96px;padding:12px 14px;resize:vertical}
+textarea{min-height:92px;padding:12px 14px;resize:vertical}
 input::placeholder,textarea::placeholder{color:var(--muted);font-weight:400}
 input:focus,textarea:focus{
   outline:none;
   border-color:var(--accent);
   box-shadow:0 0 0 3.5px var(--accent-ring);
 }
-#password,#edit-password,#ip,#edit-ip,#ip-addr,#edit-ip-addr,#ip-link,#edit-ip-link{font-family:var(--font-mono);font-size:14px}
+#password,#edit-password,#ip,#edit-ip,#ip-addr,#edit-ip-addr,#ip-link,#edit-ip-link,input[type="date"]{font-family:var(--font-mono);font-size:14px}
 
 .password-wrap{display:flex;gap:8px}
 .password-wrap input{flex:1;min-width:0}
@@ -314,20 +325,52 @@ tr:last-child td{border-bottom:0}
 .mono{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
 .row-actions{display:flex;gap:6px}
 
-.notes-list{display:grid;gap:10px;list-style:none;margin:20px 0 0;padding:0}
+.notes-list{display:grid;gap:10px;list-style:none;margin:16px 0 0;padding:0}
 .note-row{
   display:flex;
   align-items:flex-start;
-  gap:12px;
+  gap:14px;
   padding:14px 16px;
   border:1px solid var(--line);
   border-radius:12px;
   background:var(--surface-alt);
+  transition:border-color .15s;
 }
-.note-row input[type=checkbox]{width:18px;height:18px;flex:0 0 auto;margin:3px 0 0;accent-color:var(--accent);cursor:pointer}
-.note-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500}
-.note-date{font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.note-row:hover{border-color:var(--line-strong)}
+.note-row input[type=checkbox]{width:19px;height:19px;flex:0 0 auto;margin:3px 0 0;accent-color:var(--accent);cursor:pointer}
+.note-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.note-text{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500;color:var(--ink)}
 .note-row.is-done .note-text{color:var(--muted);text-decoration:line-through}
+.note-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 9px;
+  border-radius:6px;
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:600;
+  background:var(--surface);
+  border:1px solid var(--line);
+  color:var(--muted);
+}
+.note-badge.sched{background:var(--accent-soft);border-color:rgba(37,99,235,.22);color:var(--accent)}
+.note-badge.overdue{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.note-badge.done{background:var(--success-bg);border-color:var(--success-line);color:var(--success)}
+
+.checkbox-field{
+  flex-direction:row;
+  align-items:center;
+  gap:10px;
+  padding:11px 14px;
+  border:1px solid var(--line-strong);
+  border-radius:10px;
+  background:var(--surface-alt);
+  cursor:pointer;
+}
+.checkbox-field input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+.checkbox-field label{margin:0;cursor:pointer;color:var(--ink)}
 
 dialog{
   width:min(calc(100% - 28px),640px);
@@ -365,11 +408,12 @@ dialog .fields{grid-template-columns:1fr 1fr}
 .toast.show{opacity:1;transform:translateY(0)}
 
 @media(max-width:780px){
-  .fields,dialog .fields{grid-template-columns:1fr}
+  .fields,.note-form-grid,dialog .fields{grid-template-columns:1fr}
   .field.span-2{grid-column:auto}
   .password-wrap{flex-wrap:wrap}
   .tabs{width:100%}
   .tab-btn{flex:1;text-align:center}
+  .note-row{flex-wrap:wrap}
 }
 </style>
 </head>
@@ -483,14 +527,24 @@ dialog .fields{grid-template-columns:1fr 1fr}
   <!-- TAB 4: TO-DO NOTES -->
   <section id="tab-notes" class="tab-panel hidden">
     <form id="note-form" autocomplete="off">
-      <div class="field">
-        <label for="note-text">NEW TO-DO NOTE</label>
-        <textarea id="note-text" rows="3" maxlength="2000" placeholder="Write a note or task…" required></textarea>
+      <div class="note-form-grid">
+        <div class="field">
+          <label for="note-text">NEW TO-DO NOTE</label>
+          <textarea id="note-text" rows="3" maxlength="2000" placeholder="Write a note or task…" required></textarea>
+        </div>
+        <div class="field">
+          <label for="note-schedule">SCHEDULE DATE</label>
+          <input id="note-schedule" type="date">
+        </div>
       </div>
-      <button class="submit" style="max-width:220px" type="submit">ADD NOTE</button>
+      <button class="submit" id="note-submit" style="max-width:220px" type="submit">ADD NOTE</button>
       <p class="status" id="note-status" role="status" aria-live="polite"></p>
     </form>
-    <ul class="notes-list" id="notes-list"></ul>
+
+    <div class="section-divider">
+      <div class="chips" id="note-filter-chips"></div>
+      <ul class="notes-list" id="notes-list"></ul>
+    </div>
   </section>
 </main>
 
@@ -539,6 +593,36 @@ dialog .fields{grid-template-columns:1fr 1fr}
   </form>
 </dialog>
 
+<!-- EDIT NOTE DIALOG -->
+<dialog id="edit-note-dialog">
+  <h2>Edit To-Do Note</h2>
+  <form id="edit-note-form" autocomplete="off">
+    <div class="fields">
+      <div class="field full">
+        <label for="edit-note-text">NOTE</label>
+        <textarea id="edit-note-text" rows="3" maxlength="2000" required></textarea>
+      </div>
+      <div class="field">
+        <label for="edit-note-schedule">SCHEDULE DATE</label>
+        <input id="edit-note-schedule" type="date">
+      </div>
+      <div class="field">
+        <label for="edit-note-completed">COMPLETION DATE</label>
+        <input id="edit-note-completed" type="date">
+      </div>
+      <div class="field full checkbox-field">
+        <input id="edit-note-done" type="checkbox">
+        <label for="edit-note-done">MARK AS COMPLETED</label>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button class="submit" type="submit">SAVE CHANGES</button>
+      <button class="plain-button" id="cancel-edit-note" type="button">CANCEL</button>
+    </div>
+    <p class="status" id="edit-note-status" role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -554,8 +638,10 @@ let noteRows = [];
 let passwordViewUnlocked = false;
 let editingRow = null;
 let editingIpRow = null;
+let editingNoteRow = null;
 let activeChipFilter = { kind: "all", value: "" };
 let activeIpChipFilter = { kind: "all", value: "" };
+let activeNoteFilter = "all";
 let idleDeadline = 0;
 let idleInterval = null;
 let toastTimer = null;
@@ -601,6 +687,36 @@ function formatSafeUrl(raw) {
     if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
   } catch {}
   return "";
+}
+
+// --- Date Helpers (dd-MM-yyyy <-> YYYY-MM-DD) ---
+function todayInputDate() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function toInputDate(ddmmyyyy) {
+  const s = String(ddmmyyyy || "").trim();
+  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(s);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return "";
+}
+
+function fromInputDate(yyyymmdd) {
+  const s = String(yyyymmdd || "").trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return s;
+}
+
+function isPastDate(ddmmyyyy) {
+  const iso = toInputDate(ddmmyyyy);
+  if (!iso) return false;
+  return iso < todayInputDate();
 }
 
 // --- Password Generator ---
@@ -751,6 +867,7 @@ document.getElementById("login-form").addEventListener("submit", async event => 
     noteRows = loadedNotes;
     renderIpFilterChips();
     renderIpEntries();
+    renderNoteFilterChips();
     renderNotes();
   } catch (error) {
     status.textContent = error.message;
@@ -770,6 +887,7 @@ function logoutUser(message = "") {
   passwordViewUnlocked = false;
   activeChipFilter = { kind: "all", value: "" };
   activeIpChipFilter = { kind: "all", value: "" };
+  activeNoteFilter = "all";
   document.getElementById("register").classList.add("hidden");
   document.getElementById("login-card").classList.remove("hidden");
   document.getElementById("login-code").value = "";
@@ -789,6 +907,9 @@ function logoutUser(message = "") {
   document.getElementById("ip-search").value = "";
   document.getElementById("ip-filter-chips").replaceChildren();
   document.getElementById("ip-results").replaceChildren();
+  document.getElementById("note-form").reset();
+  document.getElementById("note-status").textContent = "";
+  document.getElementById("note-filter-chips").replaceChildren();
   document.getElementById("notes-list").replaceChildren();
 }
 document.getElementById("logout").addEventListener("click", () => logoutUser(""));
@@ -1365,56 +1486,152 @@ document.getElementById("edit-ip-form").addEventListener("submit", async event =
 document.getElementById("note-form").addEventListener("submit", async event => {
   event.preventDefault();
   const field = document.getElementById("note-text");
+  const schedField = document.getElementById("note-schedule");
   const msg = document.getElementById("note-status");
+  const btn = document.getElementById("note-submit");
+  btn.disabled = true;
+  msg.textContent = "Saving note…";
+  msg.className = "status";
   try {
-    await postToSheet({ action: "saveNote", text: field.value.trim() });
+    await postToSheet({
+      action: "saveNote",
+      text: field.value.trim(),
+      scheduleDate: fromInputDate(schedField.value)
+    });
     noteRows = await getNoteRows();
     field.value = "";
+    schedField.value = "";
     msg.textContent = "Note saved.";
     msg.className = "status ok";
+    renderNoteFilterChips();
     renderNotes();
   } catch (error) {
     msg.textContent = error.message || "Could not save note.";
     msg.className = "status error";
+  } finally {
+    btn.disabled = false;
   }
 });
+
+function renderNoteFilterChips() {
+  const wrap = document.getElementById("note-filter-chips");
+  wrap.replaceChildren();
+  const pendingCount = noteRows.filter(n => !n.done).length;
+  const doneCount = noteRows.filter(n => n.done).length;
+  const items = [
+    { id: "all", label: `ALL (${noteRows.length})` },
+    { id: "pending", label: `PENDING (${pendingCount})` },
+    { id: "completed", label: `COMPLETED (${doneCount})` }
+  ];
+  items.forEach(item => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (activeNoteFilter === item.id ? " active" : "");
+    btn.textContent = item.label;
+    btn.addEventListener("click", () => {
+      activeNoteFilter = item.id;
+      renderNoteFilterChips();
+      renderNotes();
+    });
+    wrap.appendChild(btn);
+  });
+}
 
 function renderNotes() {
   const list = document.getElementById("notes-list");
   list.replaceChildren();
-  if (!noteRows.length) {
+  const filtered = noteRows.filter(n => {
+    if (activeNoteFilter === "pending") return !n.done;
+    if (activeNoteFilter === "completed") return Boolean(n.done);
+    return true;
+  });
+
+  if (!filtered.length) {
     const empty = document.createElement("li");
     empty.style.color = "var(--muted)";
-    empty.textContent = "No to-do notes yet.";
+    empty.textContent = noteRows.length ? "No notes in this filter." : "No to-do notes yet.";
     list.appendChild(empty);
     return;
   }
-  noteRows.forEach((note, index) => {
+
+  filtered.forEach(note => {
     const item = document.createElement("li");
     item.className = "note-row" + (note.done ? " is-done" : "");
+
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.checked = Boolean(note.done);
+    checkbox.setAttribute("aria-label", "Mark note complete");
     checkbox.addEventListener("change", async () => {
-      const previous = Boolean(noteRows[index].done);
-      noteRows[index].done = checkbox.checked;
+      const idx = noteRows.findIndex(r => r.rowNumber === note.rowNumber);
+      const previousDone = Boolean(note.done);
+      const previousComp = note.completionDate || "";
+      if (idx !== -1) {
+        noteRows[idx].done = checkbox.checked;
+        noteRows[idx].completionDate = checkbox.checked ? fromInputDate(todayInputDate()) : "";
+      }
+      renderNoteFilterChips();
       renderNotes();
       try {
-        await postToSheet({ action: "updateNote", rowNumber: note.rowNumber, done: String(checkbox.checked) });
+        await postToSheet({ action: "updateNote", rowNumber: String(note.rowNumber), done: String(checkbox.checked) });
         noteRows = await getNoteRows();
+        renderNoteFilterChips();
         renderNotes();
       } catch (error) {
-        noteRows[index].done = previous;
+        if (idx !== -1) {
+          noteRows[idx].done = previousDone;
+          noteRows[idx].completionDate = previousComp;
+        }
+        renderNoteFilterChips();
         renderNotes();
         showToast(error.message);
       }
     });
+
+    const body = document.createElement("div");
+    body.className = "note-body";
+
     const text = document.createElement("span");
     text.className = "note-text";
     text.textContent = note.text || "";
-    const date = document.createElement("span");
-    date.className = "note-date";
-    date.textContent = note.createdAt || "";
+    body.appendChild(text);
+
+    const meta = document.createElement("div");
+    meta.className = "note-meta";
+
+    if (note.createdAt) {
+      const createdBadge = document.createElement("span");
+      createdBadge.className = "note-badge";
+      createdBadge.textContent = `Created: ${note.createdAt}`;
+      meta.appendChild(createdBadge);
+    }
+
+    if (note.scheduleDate) {
+      const schedBadge = document.createElement("span");
+      const overdue = !note.done && isPastDate(note.scheduleDate);
+      schedBadge.className = "note-badge " + (overdue ? "overdue" : "sched");
+      schedBadge.textContent = `Scheduled: ${note.scheduleDate}`;
+      meta.appendChild(schedBadge);
+    }
+
+    if (note.completionDate) {
+      const compBadge = document.createElement("span");
+      compBadge.className = "note-badge done";
+      compBadge.textContent = `Completed: ${note.completionDate}`;
+      meta.appendChild(compBadge);
+    }
+
+    if (meta.childNodes.length) body.appendChild(meta);
+
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "plain-button";
+    edit.textContent = "EDIT";
+    edit.addEventListener("click", () => openEditNote(note));
+
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "delete-entry";
@@ -1422,18 +1639,83 @@ function renderNotes() {
     remove.addEventListener("click", async () => {
       if (!window.confirm("Delete this to-do note?")) return;
       try {
-        await postToSheet({ action: "deleteNote", rowNumber: note.rowNumber });
+        await postToSheet({ action: "deleteNote", rowNumber: String(note.rowNumber) });
         noteRows = await getNoteRows();
+        renderNoteFilterChips();
         renderNotes();
         showToast("Note deleted");
       } catch (error) {
         showToast(error.message);
       }
     });
-    item.append(checkbox, text, date, remove);
+
+    actions.append(edit, remove);
+    item.append(checkbox, body, actions);
     list.appendChild(item);
   });
 }
+
+// --- Edit Note Dialog ---
+const editNoteDoneBox = document.getElementById("edit-note-done");
+const editNoteCompInput = document.getElementById("edit-note-completed");
+
+editNoteDoneBox.addEventListener("change", () => {
+  if (editNoteDoneBox.checked && !editNoteCompInput.value) {
+    editNoteCompInput.value = todayInputDate();
+  } else if (!editNoteDoneBox.checked) {
+    editNoteCompInput.value = "";
+  }
+});
+
+editNoteCompInput.addEventListener("change", () => {
+  if (editNoteCompInput.value) {
+    editNoteDoneBox.checked = true;
+  }
+});
+
+function openEditNote(note) {
+  editingNoteRow = note.rowNumber;
+  document.getElementById("edit-note-text").value = note.text || "";
+  document.getElementById("edit-note-schedule").value = toInputDate(note.scheduleDate);
+  document.getElementById("edit-note-completed").value = toInputDate(note.completionDate);
+  editNoteDoneBox.checked = Boolean(note.done);
+  document.getElementById("edit-note-status").textContent = "";
+  document.getElementById("edit-note-dialog").showModal();
+}
+
+document.getElementById("cancel-edit-note").addEventListener("click", () => {
+  document.getElementById("edit-note-dialog").close();
+});
+
+document.getElementById("edit-note-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const noteText = document.getElementById("edit-note-text").value.trim();
+  const schedVal = fromInputDate(document.getElementById("edit-note-schedule").value);
+  const compVal = fromInputDate(editNoteCompInput.value);
+  const isDone = editNoteDoneBox.checked;
+  const editStatus = document.getElementById("edit-note-status");
+
+  editStatus.textContent = "Saving…";
+  editStatus.className = "status";
+  try {
+    await postToSheet({
+      action: "updateNote",
+      rowNumber: String(editingNoteRow),
+      text: noteText,
+      scheduleDate: schedVal,
+      completionDate: isDone ? (compVal || fromInputDate(todayInputDate())) : "",
+      done: String(isDone)
+    });
+    noteRows = await getNoteRows();
+    document.getElementById("edit-note-dialog").close();
+    renderNoteFilterChips();
+    renderNotes();
+    showToast("Note updated");
+  } catch (error) {
+    editStatus.textContent = error.message || "Could not update note.";
+    editStatus.className = "status error";
+  }
+});
 </script>
 </body>
 </html>
